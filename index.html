@@ -16,7 +16,7 @@ header h1{font-size:17px;margin:0;letter-spacing:.4px}
 header h1 span{color:var(--accent)}
 header .sp{flex:1}
 select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
-.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(400px,1fr) 430px;gap:12px;padding:12px;height:max(860px,calc(100vh - 54px))}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(400px,1fr) 430px;gap:12px;padding:12px;height:max(860px,calc(100vh - 60px))}
 
 .left{display:flex;flex-direction:column;gap:10px;min-height:0}
 .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -28,7 +28,7 @@ select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid 
 #ph [data-act],#ph [data-aux],#ph [data-flip],#ph [data-auxset]{cursor:pointer}
 #ph [data-act]:hover,#ph [data-aux]:hover,#ph [data-flip]:hover,#ph [data-auxset]:hover{filter:brightness(1.18)}
 #ph text{font-family:system-ui,sans-serif;pointer-events:none}
-#ph [data-drag]{touch-action:none}
+#ph,#ph [data-drag]{touch-action:none}   /* sinon le navigateur annule le geste quand le SVG est redessiné */
 @media(max-width:900px){
   .app{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto;padding:8px;gap:8px}
   .app .right{display:contents}
@@ -159,12 +159,14 @@ details li{margin:4px 0}
       <details>
         <summary>Rappel de méthode</summary>
         <ol>
+          <li><b>Commandes :</b> glisser la molette de sphère vers le haut ou le bas ; tourner l'anneau (axe) et le centre (cylindre) du bouton du bas ; tourner le disque auxiliaire (la lentille est choisie au relâchement) ; clic ou molette de souris aussi. Tourelle ±.25 = cylindre croisé, clic sur le croisé = retourner.</li>
           <li><b>Monoculaire, loin :</b> partir de l'autoréf. ou de 0, brouiller en plus puis réduire le plus jusqu'à la meilleure acuité (max de plus pour la max d'acuité). Un œil jeune accommode : trop de moins ne dégrade pas l'acuité, les lettres paraissent juste « plus petites et plus noires ».</li>
           <li><b>Rouge / vert :</b> rouge plus net → ajouter −0.25 ; vert plus net → ajouter +0.25 ; viser l'égalité ou un léger avantage rouge.</li>
           <li><b>Cadran :</b> brouiller (~+0.75 au-delà) puis lire les lignes les plus noires. Règle des 30 : axe du cylindre négatif = plus petite heure × 30.</li>
           <li><b>Cylindre croisé — axe :</b> tourner l'axe du cylindre vers l'axe moins de la face préférée (5–10°), jusqu'à égalité.</li>
           <li><b>Cylindre croisé — puissance :</b> face 1 (axe moins sur l'axe du cyl.) préférée → ajouter −0.25 cyl ; face 2 → retirer −0.25. Compenser +0.25 sph par −0.50 cyl ajouté.</li>
           <li><b>Recherche :</b> sans cylindre, présenter le croisé à 90/180 puis 45/135 pour détecter un astigmatisme.</li>
+          <li><b>DP :</b> régler l'écart du réfracteur sur la DP du patient (pupillomètre) et abaisser les leviers de convergence en vision de près ; sinon, en binoculaire, les verres décentrés induisent un prisme (règle de Prentice : Δ = décentrement en cm × puissance).</li>
           <li><b>Près :</b> ajouter l'addition minimale qui donne une lecture nette à 40 cm.</li>
         </ol>
       </details>
@@ -194,12 +196,12 @@ const fmtL=l=>`${fmt(l.S)} (${l.C===0?"0.00":fmt(l.C)}) ${Math.round(l.A)}°`;
 const pv=l=>({M:l.S+l.C/2,J0:-(l.C/2)*Math.cos(2*l.A*DEG),J45:-(l.C/2)*Math.sin(2*l.A*DEG)});
 const vadd=(a,b)=>({M:a.M+b.M,J0:a.J0+b.J0,J45:a.J45+b.J45});
 const vsub=(a,b)=>({M:a.M-b.M,J0:a.J0-b.J0,J45:a.J45-b.J45});
-function sc(v){const c=-2*Math.hypot(v.J0,v.J45);let A=Math.atan2(v.J45,v.J0)/2/DEG;if(Math.abs(c)<1e-6)A=180;A=(A+180)%180;return{S:v.M-c/2,C:c,A};}
+function sc(v){const c=-2*Math.hypot(v.J0,v.J45);let A=Math.atan2(v.J45,v.J0)/2/DEG;A=(A+180)%180;if(Math.abs(c)<1e-6)A=180;return{S:v.M-c/2,C:c,A};}
 
 /* --- état --- */
 let P;   // patient
 const S={lens:{OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}},add:0,test:"acuity",dist:"far",occl:"OD",
-  jcc:{mode:"axe",p:0.25,ori:0,face:1},aux:{OD:"O",OG:"OC"},rot:{},letters:[],react:""};
+  jcc:{mode:"axe",p:0.25,ori:0,face:1},aux:{OD:"O",OG:"OC"},rot:{},pd:64,conv:false,view:"OD",letters:[],react:""};
 
 function genEye(prof){
   switch(prof){
@@ -224,14 +226,14 @@ function newPatient(){
   if(prof==="random")prof=pick(["myope","hyper","astS","astC","astM","presby"]);
   const age=prof==="presby"?rint(45,70):prof==="hyper"?rint(15,40):rint(18,42);
   const od=genEye(prof);
-  if(od.C!==0)od.A=normA(rint(1,36)*5);
+  od.A=od.C!==0?normA(rint(1,36)*5):180;
   const og={...od};
   if(["myope","hyper","presby"].includes(prof))og.S=+(od.S+pick([-0.25,0,0,0.25])).toFixed(2);
   og.A=od.C!==0?normA(180-od.A+pick([-10,-5,0,5,10])):180;
   const ampMax=Math.max(0,15-0.25*age);
-  const amp=Math.max(0.25,ampMax/2);          // accommodation utilisable
-  const reqAdd=Math.max(0,Math.ceil((2.5-amp)*4)/4);
-  P={prof,shown,age,amp,reqAdd,baseVA:age<60?1.2:1.0,eyes:{OD:od,OG:og}};
+  const amp=Math.max(0,ampMax/2);             // accommodation utilisable
+  const reqAdd=age<45?0:Math.max(0,Math.ceil((2.5-amp)*4)/4);
+  P={prof,shown,age,amp,reqAdd,baseVA:age<60?1.2:1.0,eyes:{OD:od,OG:og},pd:rint(28,36)*2};
   P.auto={};
   for(const e of ["OD","OG"]){
     const r=P.eyes[e];let s=r.S+pick([-0.25,0,0,0.25]);
@@ -239,7 +241,7 @@ function newPatient(){
     let c=Math.min(0,r.C+pick([-0.25,0,0.25]));
     P.auto[e]={S:+s.toFixed(2),C:+c.toFixed(2),A:c===0?180:normA(r.A+pick([-10,-5,0,5,10]))};
   }
-  S.lens={OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}};S.add=0;S.react="";setOccl(S.occl);
+  S.lens={OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}};S.add=0;S.react="";S.pd=64;S.conv=false;setOccl(S.occl);
   $("#eval").innerHTML="";
   newLetters();
 }
@@ -264,16 +266,19 @@ function optics(v,{accom=true,shift=0}={}){
 const va=o=>Math.min(o.ph?0.7:9,Math.max(0.03,P.baseVA*Math.pow(10,-0.5*o.B)));
 const visEyes=()=>S.occl==="OU"?["OD","OG"]:[S.occl];
 function ph(x,e){if(S.aux[e]==="PH"){x.e1*=.3;x.e2*=.3;x.B*=.3;x.ph=true;}return x;}
+function duoPair(){let r=null;const ac=S.dist==="near";
+  for(const e of visEyes()){const v=residual(e),R=ph(optics(v,{accom:ac,shift:0.25}),e),G=ph(optics(v,{accom:ac,shift:-0.25}),e);
+    if(!r||R.B+G.B<r[0].B+r[1].B)r=[R,G];}return r;}
 function best(o={},opt={}){let r=null;for(const e of visEyes()){const x=ph(optics(residual(e,o),opt),e);x.eye=e;if(!r||x.B<r.B)r=x;}return r;}
 const rot=k=>S.rot[k]||0;
 function step(act,e,dv){ // dv : variation (dioptries ou degrés)
   const L=S.lens[e];
-  if(act==="S"){L.S=Math.max(-20,Math.min(20,+(L.S+dv).toFixed(2)));S.rot["S"+e]=rot("S"+e)+dv*16;}
-  if(act==="C"){L.C=Math.max(-8,Math.min(0,+(L.C+dv).toFixed(2)));S.rot["C"+e]=rot("C"+e)-dv*72;}
+  if(act==="S"){const o=L.S;L.S=Math.max(-20,Math.min(20,+(L.S+dv).toFixed(2)));S.rot["S"+e]=rot("S"+e)+(L.S-o)*16;}
+  if(act==="C"){const o=L.C;L.C=Math.max(-8,Math.min(0,+(L.C+dv).toFixed(2)));S.rot["C"+e]=rot("C"+e)-(L.C-o)*72;}
   if(act==="A"){L.A=normA(L.A+dv);S.rot["A"+e]=rot("A"+e)+dv*3;}
   if(act==="X"){const n=AUX.length,i=AUX.indexOf(S.aux[e]);setAux(e,AUX[((i+Math.round(dv))%n+n)%n]);}
 }
-function setOccl(o){S.occl=o;for(const e of ["OD","OG"])if(S.aux[e]==="OC")S.aux[e]="O";
+function setOccl(o){S.occl=o;S.view=o==="OG"?"OG":"OD";for(const e of ["OD","OG"])if(S.aux[e]==="OC")S.aux[e]="O";
   if(o==="OD")S.aux.OG="OC";if(o==="OG")S.aux.OD="OC";}
 const AUX=["O","R","P135°","P45°","RMV","RMH","GL","+.12","PH","6ΔU","10ΔI","±.50","OC"];
 const AUX_OK=["O","R","+.12","PH","OC"];
@@ -282,6 +287,23 @@ function cycleAux(e){const o=e==="OD"?"OG":"OD";S.aux[e]=AUX[(AUX.indexOf(S.aux[
   if(S.aux[e]==="OC"&&S.aux[o]==="OC")S.aux[o]="O";
   S.occl=S.aux.OD==="OC"?"OG":S.aux.OG==="OC"?"OD":"OU";}
 
+/* --- distance pupillaire : prisme induit (règle de Prentice) --- */
+const merid=(l,t)=>l.S+l.C*Math.pow(Math.sin((t-l.A)*DEG),2);   // puissance dans le méridien t
+function inducedPrism(){
+  const near=S.dist==="near";
+  const instr=S.pd-(near&&S.conv?3.5:0), pat=P.pd-(near?3.5:0);
+  const dec=(instr-pat)/2/10;                       // décentrement par œil, en cm (>0 : ouvertures trop écartées)
+  let net=0;                                         // >0 = base externe (BO), <0 = base interne (BI)
+  for(const e of ["OD","OG"]){const F=merid(S.lens[e],180)+(near?S.add:0);net+=dec*F;}  // verre + : BO ; verre − : BI
+  return{net,instr,pat};
+}
+function prismComplaint(){
+  if(S.occl!=="OU")return"";
+  const {net}=inducedPrism(),a=Math.abs(net);
+  if(a<1)return"";
+  const lim=net<0?3:6;                               // réserves fusionnelles : on tolère moins de base interne
+  return a>=lim?" Mais je vois double par moments… ça tire beaucoup.":" Mais ça tire un peu, c'est fatigant.";
+}
 /* --- rendu SVG --- */
 function filt(id,o){const sx=Math.max(0.01,K*Math.abs(o.e1)),sy=Math.max(0.01,K*Math.abs(o.e2));
   return `<filter id="${id}" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="3200" height="3200"><feGaussianBlur stdDeviation="${sx.toFixed(2)} ${sy.toFixed(2)}"/></filter>`;}
@@ -305,7 +327,7 @@ function render(){
     const o=best();defs=filt("fm",o);const ch=acuityChart();
     c=wrap("fm",o.A,400,300,ch.body)+ch.labels;
   } else if(S.test==="duo"){
-    const r=best({}, {accom:false,shift:0.25}),g=best({}, {accom:false,shift:-0.25});
+    const [r,g]=duoPair();
     defs=filt("fr",r)+filt("fg",g);
     c=`<rect x="90" y="140" width="310" height="320" fill="#c0392b"/><rect x="400" y="140" width="310" height="320" fill="#2e8b3e"/>`;
     const set=[S.letters[3],S.letters[5],S.letters[7]];
@@ -319,7 +341,7 @@ function render(){
     c=wrap("ff",o.A,cx,cy,rays)+lab;
   } else if(S.test==="jcc"){
     if(S.occl==="OU"){c=`<text x="400" y="300" text-anchor="middle" font-size="22" fill="#777" font-family="system-ui">Occluez un œil pour le cylindre croisé</text>`;}
-    else{const [f1,f2]=jccFaces();const o1=optics(residual(S.occl,{extra:f1.lens})),o2=optics(residual(S.occl,{extra:f2.lens}));
+    else{const [f1,f2]=jccFaces();const o1=ph(optics(residual(S.occl,{extra:f1.lens})),S.occl),o2=ph(optics(residual(S.occl,{extra:f2.lens})),S.occl);
       defs=filt("j1",o1)+filt("j2",o2);const set=[S.letters[4],S.letters[6]];
       for(const [i,o,x] of [[1,o1,215],[2,o2,585]]){
         c+=`<rect x="${x-165}" y="110" width="330" height="380" rx="14" fill="none" stroke="${i===S.jcc.face?"#4fb3a9":"#ddd"}" stroke-width="${i===S.jcc.face?5:2}"/>`;
@@ -346,7 +368,7 @@ function jccFaces(){
 function hourLabel(phi){ // orientation TABO -> heures vues par le patient
   const psi=(180-phi+360)%180;let h=((90-psi)/30)%6;if(h<=0.01)h+=6;
   h=Math.round(h*2)/2;if(h>6)h-=6;if(h===0)h=6;
-  const f=x=>Number.isInteger(x)?`${x}h`:`${Math.floor(x)}h30`;return `${f(h)} – ${f(h+6)}`;
+  const f=x=>{x=x>12?x-12:x;return Number.isInteger(x)?`${x}h`:`${Math.floor(x)||12}h30`;};return `${f(h)} – ${f(h+6)}`;
 }
 function updateSpeech(){
   let say="";
@@ -355,7 +377,7 @@ function updateSpeech(){
     if(last===null)say="Je ne lis même pas la plus grosse lettre.";
     else{say=`Je lis jusqu'à la ligne ${last.toFixed(1)}.`;const nx=LINES[i+1];if(nx&&v>=nx*0.88)say+=` Et quelques lettres de la ligne ${nx.toFixed(1)}.`;}
   } else if(S.test==="duo"){
-    const r=best({}, {accom:false,shift:0.25}),g=best({}, {accom:false,shift:-0.25});
+    const [r,g]=duoPair();
     say=Math.abs(r.B-g.B)<0.2?"C'est pareil sur le rouge et sur le vert.":r.B<g.B?"C'est plus net sur le rouge.":"C'est plus net sur le vert.";
   } else if(S.test==="fan"){
     const o=best();const d=Math.abs(o.e1)-Math.abs(o.e2);
@@ -363,11 +385,12 @@ function updateSpeech(){
     else{const phi=Math.abs(o.e1)<Math.abs(o.e2)?o.A+90:o.A;say=`Les lignes ${hourLabel(phi)} sont plus noires.`;}
   } else if(S.test==="jcc"){
     if(S.occl==="OU")say="—";
-    else{const [f1,f2]=jccFaces();const b1=optics(residual(S.occl,{extra:f1.lens})).B,b2=optics(residual(S.occl,{extra:f2.lens})).B;
+    else{const [f1,f2]=jccFaces();const b1=ph(optics(residual(S.occl,{extra:f1.lens})),S.occl).B,b2=ph(optics(residual(S.occl,{extra:f2.lens})),S.occl).B;
       say=Math.abs(b1-b2)<0.05?"Les deux sont pareilles.":b1<b2?"La face 1 est meilleure.":"La face 2 est meilleure.";
       $("#jccInfo").textContent=`Face 1 : axe moins à ${f1.ax}° · Face 2 : axe moins à ${f2.ax}°`;}
   }
   if(visEyes().some(e=>!AUX_OK.includes(S.aux[e])))say+=" (lentille auxiliaire non simulée : vision comme en O)";
+  say+=prismComplaint();
   $("#say").textContent=say;$("#react").textContent=S.react;
 }
 
@@ -400,6 +423,7 @@ function updatePanel(){
   $("#pat").innerHTML=`
     <div><b>${P.age} ans</b> · ${P.shown?PROFILES[P.prof]:"profil inconnu"}</div>
     <div class="muted">Plainte : ${COMPLAINTS[P.prof]}</div>
+    <div>DP (pupillomètre) : <b>${P.pd} mm</b> de loin · ${(P.pd-3.5).toFixed(1)} mm de près</div>
     <div>AV loin sans correction : <span style="color:var(--od)">OD ${sc0("OD")}</span> · <span style="color:var(--og)">OG ${sc0("OG")}</span></div>
     <div>Autoréf. : <span style="color:var(--od)">OD ${fmtL(P.auto.OD)}</span><br><span style="margin-left:66px;color:var(--og)">OG ${fmtL(P.auto.OG)}</span></div>`;
 }
@@ -419,6 +443,9 @@ document.addEventListener("click",ev=>{
   if(d.auxset){const [e,v]=d.auxset.split("|");change(()=>setAux(e,v));return;}
   if(d.aux){change(()=>cycleAux(d.aux));return;}
   if(d.flip){S.jcc.face=S.jcc.face===1?2:1;render();return;}
+  if(d.act==="view"){S.view=S.view==="OD"?"OG":"OD";drawPhoropter();return;}
+  if(d.act==="pd"){change(()=>{S.pd=Math.max(50,Math.min(78,S.pd+(+d.d)));});return;}
+  if(d.act==="conv"){change(()=>{S.conv=!S.conv;});return;}
   if(d.act==="jcc"){if(S.test==="jcc"&&S.occl===d.eye){S.test="acuity";}else{S.test="jcc";setOccl(d.eye);}S.react="";render();return;}
   if(d.test){S.test=d.test;S.react="";render();}
   else if(d.dist){S.dist=d.dist;S.react="";render();}
@@ -447,6 +474,8 @@ $("#evalBtn").onclick=()=>{
     const tips=[];if(d.M<-0.12)tips.push("trop de moins / pas assez de plus");if(d.M>0.12)tips.push("pas assez de moins / trop de plus");if(dC>0.12)tips.push(`écart cylindrique ${dC.toFixed(2)} D (puissance ou axe)`);
     notes+=`<div class="${cls}">${e} : ${m<=0.25?"excellent":m<=0.5?"acceptable":"à revoir"}${tips.length?" — "+tips.join(", "):""} (écart équiv. sph. ${fmt(d.M)})</div>`;}
   h+=`<tr><td><b>Add</b></td><td class="${Math.abs(S.add-P.reqAdd)<=0.25?"ok":"bad"}">${fmt(S.add)}</td><td>${fmt(P.reqAdd)}</td></tr></table>`;
+  const dpOk=Math.abs(S.pd-P.pd)<=1,pr=inducedPrism();
+  notes+=`<div class="${dpOk?"ok":"warn"}">DP réfracteur ${S.pd} mm / patient ${P.pd} mm${dpOk?"":` — prisme induit en binoculaire ≈ ${Math.abs(pr.net).toFixed(1)} Δ ${pr.net<0?"base interne":"base externe"} avec ta correction`}</div>`;
   $("#eval").innerHTML=`<div class="muted" style="margin:0 0 6px">Profil : ${PROFILES[P.prof]} · ${P.age} ans</div>`+h+`<div style="margin-top:6px">${notes}</div>`;
 };
 
@@ -464,7 +493,7 @@ function topHalf(x,y,r,top){return top?`M${x-r},${y} A${r},${r} 0 0 1 ${x+r},${y
 
 function wheel(e,cx,side){ // grande molette de sphère, derrière le corps
   const wx=cx+side*55,wy=275;
-  return `<polygon points="${gear(wx,wy,198,110,7)}" transform="rotate(${(-rot("S"+e)).toFixed(1)} ${wx} ${wy})" fill="url(#wheelG)" stroke="#1a1f24" stroke-width="1"/>`+
+  return `<polygon points="${gear(wx,wy,198,110,7)}" transform="rotate(${(side*-rot("S"+e)).toFixed(1)} ${wx} ${wy})" fill="url(#wheelG)" stroke="#1a1f24" stroke-width="1"/>`+
     `<circle cx="${wx}" cy="${wy}" r="186" fill="none" stroke="#00000030" stroke-width="3"/>`+
     `<path data-act="S" data-eye="${e}" data-d="0.25" data-wheel="S" data-drag="lin" d="${topHalf(wx,wy,198,true)}" fill="#fff" fill-opacity="0"/>`+
     `<path data-act="S" data-eye="${e}" data-d="-0.25" data-wheel="S" data-drag="lin" d="${topHalf(wx,wy,198,false)}" fill="#fff" fill-opacity="0"/>`;
@@ -513,7 +542,7 @@ function housing(e,cx,side){
   const tx=ax,ty=122;
   g+=`<g data-act="jcc" data-eye="${e}"><circle cx="${tx}" cy="${ty}" r="24" fill="url(#alu)" stroke="#4a5158"/>`+
      (jOn?`<circle cx="${tx}" cy="${ty}" r="15" fill="#15191d"/>`:`<circle cx="${tx}" cy="${ty}" r="15" fill="url(#glass)"/><circle cx="${tx-9}" cy="${ty}" r="2.4" fill="#e0332b"/><circle cx="${tx+9}" cy="${ty}" r="2.4" fill="#e0332b"/><circle cx="${tx}" cy="${ty-9}" r="2.4" fill="#fff"/><circle cx="${tx}" cy="${ty+9}" r="2.4" fill="#fff"/>`)+`</g>`+
-     T(tx,ty+36,`croisé ±${S.jcc.p===0.5?".50":".25"}`,'font-size="8" fill="#aeb6be"');
+     T(tx,ty-30,`croisé ±${S.jcc.p===0.5?".50":".25"}`,'font-size="8.5" fill="#dfe5ea"');
   // fenêtres cylindre / axe
   g+=`<rect x="${ax-84}" y="340" width="78" height="30" rx="5" fill="#0b0d0f" stroke="#5b636b"/>`+T(ax-45,361,L.C===0?"0.00":fmt(L.C),'font-size="17" font-weight="700" fill="#ff5a4e" style="font-variant-numeric:tabular-nums"');
   g+=`<rect x="${ax+6}" y="340" width="78" height="30" rx="5" fill="#0b0d0f" stroke="#5b636b"/>`+T(ax+45,361,Math.round(L.A)+"°",'font-size="17" font-weight="700" fill="#e9ecee" style="font-variant-numeric:tabular-nums"');
@@ -540,7 +569,7 @@ function housing(e,cx,side){
   g+=`<polygon points="${dx},${dy-72} ${dx-6},${dy-82} ${dx+6},${dy-82}" fill="#111519"/>`;
   g+=T(dx+side*-84,dy-46,e,`font-size="15" font-weight="800" fill="${col}"`);
   // vis
-  for(const [vx,vy] of [[cx-120,150],[cx+120,150],[cx-150,330],[cx+150,330]])
+  for(const [vx,vy] of [[cx,112],[cx-150,330],[cx+150,330]])
     g+=`<circle cx="${vx}" cy="${vy}" r="5" fill="url(#alu)" stroke="#2b3036"/><line x1="${vx-3.5}" y1="${vy-1.5}" x2="${vx+3.5}" y2="${vy+1.5}" stroke="#4a5158" stroke-width="1.2"/>`;
   // prisme rotatif rangé
   const rx=ax-side*58,ry=118;
@@ -563,32 +592,39 @@ function drawPhoropter(){
    <linearGradient id="bridgeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3439"/><stop offset="1" stop-color="#1c2024"/></linearGradient></defs>`;
   // bras de suspension et barre
   g+=`<rect x="584" y="0" width="32" height="40" fill="#8e959c"/><rect x="250" y="34" width="700" height="22" rx="11" fill="#2b3036" stroke="#111519"/>`;
-  g+=wheel("OD",330,-1)+wheel("OG",870,1);
+  const sh=(S.pd-64)*2;
+  g+=wheel("OD",330-sh,-1)+wheel("OG",870+sh,1);
   // tige de vision de près (abaissée en VP)
   if(near)g+=`<rect x="593" y="300" width="14" height="150" fill="url(#rodG)" stroke="#4a5158"/><rect x="560" y="440" width="80" height="34" rx="3" fill="#f4f6f7" stroke="#7d858d"/>`+T(600,455,"carte VP",'font-size="9" fill="#1b1f23"')+T(600,467,"40 cm",'font-size="8" fill="#5b636b"');
   else g+=`<rect x="593" y="10" width="14" height="40" fill="url(#rodG)" stroke="#4a5158" opacity=".9"/>`;
   // leviers de convergence
-  for(const [lx,ang] of [[470,near?-18:0],[730,near?18:0]])g+=`<g transform="rotate(${ang} ${lx} 45)"><rect x="${lx-5}" y="8" width="10" height="40" rx="5" fill="url(#alu)" stroke="#4a5158"/><circle cx="${lx}" cy="10" r="8" fill="#2b3036"/></g>`;
+  for(const [lx,ang] of [[470,S.conv?-18:0],[730,S.conv?18:0]])g+=`<g data-act="conv" transform="rotate(${ang} ${lx} 45)"><rect x="${lx-5}" y="8" width="10" height="40" rx="5" fill="url(#alu)" stroke="#4a5158"/><circle cx="${lx}" cy="10" r="8" fill="#2b3036"/></g>`;
   // pont central
   g+=`<path d="M505,52 L695,52 L672,300 Q600,330 528,300 Z" fill="url(#bridgeG)" stroke="#111519" stroke-width="2"/>`;
   g+=`<rect x="548" y="74" width="104" height="34" rx="4" fill="#f4f6f7" stroke="#5b636b"/>`;
   for(let v=56;v<=72;v++){const x=556+(v-56)*5.5;g+=`<line x1="${x}" y1="${v%4?96:92}" x2="${x}" y2="104" stroke="#1b1f23" stroke-width="${v%4?.6:1}"/>`;if(v%4===0)g+=T(x,89,v,'font-size="8" fill="#1b1f23"');}
-  g+=`<polygon points="${556+8*5.5},98 ${552+8*5.5},106 ${560+8*5.5},106" fill="#e0332b"/>`+T(600,124,"DP 64 mm",'font-size="10" fill="#aeb6be"');
+  const px=556+(Math.max(56,Math.min(72,S.pd))-56)*5.5;
+  g+=`<polygon points="${px},98 ${px-4},106 ${px+4},106" fill="#e0332b"/>`+T(600,124,`DP ${S.pd} mm`,'font-size="10" fill="#e6edf3" font-weight="600"');
+  g+=`<rect data-wheel="PD" x="548" y="74" width="104" height="34" fill="#fff" fill-opacity="0"/>`;
+  for(const [kx,dd,lab] of [[530,-1,"−"],[670,1,"+"]])
+    g+=`<g data-act="pd" data-d="${dd}"><circle cx="${kx}" cy="91" r="13" fill="url(#alu)" stroke="#4a5158"/><circle cx="${kx}" cy="91" r="9" fill="none" stroke="#7d858d" stroke-width="2.5" stroke-dasharray="1.2 2"/>${T(kx,95,lab,'font-size="12" font-weight="700" fill="#2b3036"')}</g>`;
   g+=`<rect x="574" y="134" width="52" height="16" rx="8" fill="#c8f07a" stroke="#5b636b"/><ellipse cx="600" cy="142" rx="7" ry="5" fill="#effcd2" stroke="#7d9a3a" stroke-width=".8"/>`;
   g+=`<circle cx="600" cy="208" r="40" fill="url(#alu)" stroke="#4a5158"/><circle cx="600" cy="208" r="30" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2"/>`+T(600,212,"appui",'font-size="9" fill="#2b3036"');
   g+=readout(600,280,96,"ADDITION",fmt(S.add),"#e0b85f");
   g+=`<g data-act="add" data-d="-0.25"><circle cx="566" cy="330" r="15" fill="url(#alu)" stroke="#4a5158"/>${T(566,335,"−",'font-size="16" font-weight="700" fill="#2b3036"')}</g>`;
   g+=`<g data-act="add" data-d="0.25"><circle cx="634" cy="330" r="15" fill="url(#alu)" stroke="#4a5158"/>${T(634,335,"+",'font-size="16" font-weight="700" fill="#2b3036"')}</g>`;
-  g+=T(600,near?366:372,near?"convergence · VP":"vision de loin",`font-size="11" fill="${near?"#e0b85f":"#8fa3b5"}"`);
-  g+=housing("OD",330,-1)+housing("OG",870,1);
-  g+=`<text x="16" y="22" font-size="10.5" fill="#5d6975">Vue examinateur · tourner les boutons (glisser), cliquer ou molette de souris</text><text x="16" y="38" font-size="10.5" fill="#5d6975">Sphère : glisser la molette haut / bas · disque auxiliaire : le faire tourner</text>`;
-  const mob=window.innerWidth<760,me=S.occl==="OG"?"OG":"OD";
+  g+=(near?T(600,162,S.conv?"VP · convergence OK":"VP · convergence ?",'font-size="9" font-weight="600" fill="#e0b85f"'):T(600,372,"vision de loin",'font-size="11" fill="#8fa3b5"'));
+  if(0)g+=T(600,near?366:372,near?(S.conv?"VP · convergence en place":"VP · leviers de convergence ?"):"vision de loin",`font-size="11" fill="${near?"#e0b85f":"#8fa3b5"}"`);
+  g+=housing("OD",330-sh,-1)+housing("OG",870+sh,1);
+  
+  const mob=window.innerWidth<760,me=S.view;
+  if(mob)g+=`<g data-act="view"><rect x="${me==="OD"?452:676}" y="38" width="76" height="30" rx="15" fill="#25313d" stroke="#4fb3a9"/>${T(me==="OD"?490:714,58,me==="OD"?"OG ›":"‹ OD",'font-size="14" font-weight="700" fill="#e6edf3"')}</g>`;
   $("#ph").setAttribute("viewBox",mob?(me==="OD"?"58 30 478 450":"664 30 478 450"):"0 0 1200 480");
-  if(mob)g=g.replace(/<text x="16" y="(22|38)"[^]*?<\/text>/g,"");
   $("#ph").innerHTML=g;
 }
 $("#ph").addEventListener("wheel",ev=>{const t=ev.target.closest("[data-wheel]");if(!t)return;ev.preventDefault();
   const k=t.dataset.wheel,e=t.dataset.eye,sg=ev.deltaY<0?1:-1;
+  if(k==="PD"){change(()=>{S.pd=Math.max(50,Math.min(78,S.pd+sg));});return;}
   change(()=>step(k,e,sg*(k==="A"?(ev.shiftKey?5:1):k==="X"?1:0.25)));
 },{passive:false});
 /* --- rotation des boutons au glisser (souris et tactile) --- */
@@ -596,7 +632,9 @@ let drag=null,suppress=false;
 function svgPt(ev){const svg=$("#ph"),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
 window.addEventListener("pointerdown",()=>{suppress=false;},true);
 $("#ph").addEventListener("pointerdown",ev=>{const t=ev.target.closest("[data-drag]");if(!t)return;const d=t.dataset,p=svgPt(ev);
+  $("#ph").classList.add("dragging");
   drag={act:d.wheel,e:d.eye,mode:d.drag,cx:+d.cx,cy:+d.cy,lastY:p.y,a0:Math.atan2(-(p.y-d.cy),p.x-d.cx)/DEG,acc:0,moved:0};
+  try{$("#ph").setPointerCapture(ev.pointerId);}catch(_){}
   ev.preventDefault();
 });
 window.addEventListener("pointermove",ev=>{
@@ -609,7 +647,8 @@ window.addEventListener("pointermove",ev=>{
     if(n){drag.acc-=n*q;change(()=>step(drag.act,drag.e,drag.act==="C"?-n*0.25:n));}}
 });
 const endDrag=()=>{
-  if(drag&&drag.moved>4)suppress=true;
+  if(drag&&drag.moved>4){suppress=true;setTimeout(()=>{suppress=false;},0);}
+  $("#ph").classList.remove("dragging");
   if(drag&&drag.act==="X"&&S.auxPrev){const n=Math.round(drag.acc/(360/AUX.length)),e=drag.e;S.auxPrev=null;
     if(n)change(()=>step("X",e,n));else drawPhoropter();}   // la lentille n'est choisie qu'au relâchement
   drag=null;};

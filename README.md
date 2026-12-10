@@ -6,6 +6,7 @@ Simulateur d'entraînement à la réfraction pour opticiens et optométristes, e
 - Patients simulés : myope, hypermétrope, astigmates simple / composé / mixte, presbyte, avec autoréfraction.
 - Tests : échelle d'acuité, rouge/vert, cadran astigmate, cylindre croisé (axe, puissance, recherche), vision de près.
 - Optique : vecteurs de puissance (Thibos), flou orienté selon l'astigmatisme résiduel, accommodation selon l'âge.
+- Distance pupillaire réglable et leviers de convergence : en binoculaire, un mauvais réglage induit un prisme (règle de Prentice) dont le patient se plaint.
 - Utilisable sur ordinateur et sur mobile (boutons à tourner au doigt).
 
 ## Lancer en local
