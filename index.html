@@ -19,37 +19,37 @@ html,body{height:100%}
 body{margin:0;color:var(--ink);font:14px/1.45 Archivo,system-ui,sans-serif;background:radial-gradient(ellipse 70% 55% at 50% 0%,#28313d 0%,var(--room2) 45%,var(--room) 100%) fixed;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button{font:inherit;cursor:pointer;user-select:none}
-.app{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;grid-template-areas:"remote stage fiche" "phoro phoro phoro";gap:18px;padding:18px;min-height:100vh}
-.remote{grid-area:remote}.stage{grid-area:stage}.fiche{grid-area:fiche}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"remote side" "phoro side";gap:16px;padding:16px;min-height:100vh}
+.remote{grid-area:remote}.side{grid-area:side;display:flex;flex-direction:column;gap:14px;min-height:0}
+.side>.stage{flex:none}.side .wall{padding-top:0}.side .screen{transform:none}
 .hide{display:none!important}
-/* télécommande */
-.remote{align-self:start;background:linear-gradient(160deg,#2a2f36,#15181c 70%);border-radius:34px 34px 28px 28px;padding:22px 16px 26px;box-shadow:0 20px 40px #0008,inset 0 1px 0 #ffffff22,inset 0 -2px 0 #0006;border:1px solid #0b0c0e}
-.remote .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.3px;font-size:17px;margin:0 4px 4px}
-.remote .brand i{width:10px;height:10px;border-radius:50%;background:#6ee07a;box-shadow:0 0 8px #6ee07a}
-.remote .sub{color:var(--muted);font-size:11.5px;margin:0 4px 14px}
-.remote .cap{color:#7c8794;font-size:11px;letter-spacing:.8px;margin:14px 4px 6px}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.keys.three{grid-template-columns:repeat(3,1fr)}
-.remote button{position:relative;color:#dfe4e9;background:linear-gradient(#353a41,#24282d);border:1px solid #0c0d0f;border-radius:12px;padding:10px 6px 9px;min-height:44px;font-size:12.5px;font-weight:600;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #08090a}
-.remote button:active{transform:translateY(1px);box-shadow:inset 0 1px 0 #ffffff14,0 1px 0 #08090a}
+/* télécommande (barre horizontale) */
+.remote{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;background:linear-gradient(170deg,#2a2f36,#15181c 75%);border-radius:22px;padding:10px 14px 12px;box-shadow:0 14px 30px #0008,inset 0 1px 0 #ffffff22,inset 0 -2px 0 #0006;border:1px solid #0b0c0e}
+.remote .brand{display:flex;flex-direction:column;align-self:center;font-weight:800;font-size:16px;letter-spacing:.3px;margin-right:4px}
+.remote .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6ee07a;box-shadow:0 0 8px #6ee07a;margin-right:7px;vertical-align:1px}
+.remote .sub{color:var(--muted);font-size:11px;font-weight:500}
+.remote .cap{color:#7c8794;font-size:10.5px;letter-spacing:.8px;margin:0 2px 5px}
+.keys{display:flex;gap:6px}
+.remote button{position:relative;color:#dfe4e9;background:linear-gradient(#353a41,#24282d);border:1px solid #0c0d0f;border-radius:11px;padding:8px 11px;min-height:40px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #08090a}
+.remote button:active{transform:translateY(1px)}
 .remote button.on{color:#fff;background:linear-gradient(#4a3a2c,#2c241d);border-color:#6b4a2c}
-.remote button.on::after{content:"";position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--copper);box-shadow:0 0 6px var(--copper)}
+.remote button.on::after{content:"";position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--copper);box-shadow:0 0 6px var(--copper)}
 .remote button:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
-#jccBar{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff14}
-#jccBar .lbl{width:100%;color:#7c8794;font-size:11px;letter-spacing:.8px;margin:0 4px}
-#jccBar button{flex:1 1 40%}
-#jccInfo{display:block;width:100%;color:var(--muted);font-size:11.5px;margin:4px 4px 0}
+.remote .hidebtn{align-self:center}
+#jccBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-basis:100%;padding-top:10px;border-top:1px solid #ffffff14}
+#jccBar .lbl{color:#7c8794;font-size:10.5px;letter-spacing:.8px;margin-right:4px}
+#jccInfo{color:var(--muted);font-size:12px;margin-left:6px}
 /* scène */
 .stage{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0}
 .wall{width:100%;display:flex;justify-content:center;perspective:1400px;padding-top:6px}
-.screen{position:relative;width:min(100%,760px);aspect-ratio:4/3;max-height:44vh;background:#fdfdf9;border-radius:6px;transform:rotateX(3deg);transform-origin:50% 0;box-shadow:0 0 0 10px #22272e,0 0 0 11px #0007,0 0 90px 20px #fff5dc22,0 30px 60px #0009}
+.screen{position:relative;width:100%;aspect-ratio:4/3;background:#fdfdf9;border-radius:6px;transform:rotateX(3deg);transform-origin:50% 0;box-shadow:0 0 0 10px #22272e,0 0 0 11px #0007,0 0 90px 20px #fff5dc22,0 30px 60px #0009}
 .screen svg{width:100%;height:100%;display:block}
 .screen::before{content:"";position:absolute;inset:-60px 0 auto;height:60px;background:radial-gradient(ellipse at 50% 100%,#fff3d433,transparent 70%);pointer-events:none}
-.speech{position:relative;max-width:640px;width:100%;background:#fff;color:#16202a;border-radius:18px;padding:12px 18px 12px 62px;box-shadow:0 10px 30px #0007}
+.speech{position:relative;width:100%;background:#fff;color:#16202a;border-radius:18px;padding:12px 18px 12px 62px;box-shadow:0 10px 30px #0007}
 .speech::before{content:"";position:absolute;left:16px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#f1c7a8 0 30%,transparent 31%),radial-gradient(circle at 50% 110%,#5d7a96 0 45%,transparent 46%),#dfe7ee}
-.speech::after{content:"";position:absolute;left:40px;bottom:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+.speech::after{content:"";position:absolute;left:-10px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
 .speech .who{font-size:11px;color:#6a7784;letter-spacing:.6px}
-.speech .say{font-size:16.5px;font-weight:600;line-height:1.35}
+.speech .say{font-size:15.5px;font-weight:600;line-height:1.35}
 .speech .react{color:#a35a1c;font-size:13.5px;min-height:18px}
 .phoro{grid-area:phoro;justify-self:center;width:100%;max-width:1500px;aspect-ratio:1120/480}
 .phoro.single{width:auto;height:min(80vh,760px);aspect-ratio:478/450}
@@ -99,25 +99,26 @@ td,th{padding:4px 3px;border-bottom:1px solid #e1e7ed;text-align:left}
 th{color:#5c6875;font-weight:500}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 @media(min-width:761px){
-  .app{height:100vh;min-height:0;grid-template-columns:var(--rw,230px) minmax(0,1fr) var(--fw,330px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"remote stage fiche" "remote phoro fiche";padding:14px;gap:14px}
-  .remote,.fiche{align-self:stretch;overflow:auto}
-  .fiche{display:flex;flex-direction:column}.fiche .paper{flex:1}
-  .screen{max-height:34vh}
+  .app{height:100vh;min-height:0;grid-template-columns:minmax(0,1fr) var(--sw,380px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"remote side" "phoro side";padding:14px;gap:14px}
+  .side{overflow:auto;padding-right:2px}
+  .fiche{display:flex;flex-direction:column;flex:1 0 auto}.fiche .paper{flex:1}
   .phoro{width:100%;height:100%;aspect-ratio:auto;max-width:none;min-height:0}
   .phoro.single{width:auto;height:100%;aspect-ratio:478/450}
-  body.no-remote .app{--rw:0px}body.no-remote .remote{display:none}
-  body.no-fiche .app{--fw:0px}body.no-fiche .fiche{display:none}
+  body.no-remote .remote{display:none}
+  body.no-fiche .fiche{display:none}
   body.no-remote .edge.l,body.no-fiche .edge.r{display:flex}
 }
-@media(min-width:761px) and (max-width:1200px){.app{--rw:200px;--fw:290px}}
+@media(min-width:761px) and (max-width:1200px){.app{--sw:320px}}
 .hidebtn{margin-left:auto;width:32px;height:32px;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:16px!important;line-height:1}
 .edge{display:none;position:fixed;top:50%;z-index:5;transform:translateY(-50%);writing-mode:vertical-rl;align-items:center;justify-content:center;gap:6px;padding:14px 8px;font:600 12.5px Archivo,sans-serif;letter-spacing:.5px;color:#e9edf1;background:linear-gradient(90deg,#2a2f36,#1b1e22);border:1px solid #0b0c0e;box-shadow:0 6px 16px #0007;cursor:pointer}
 .edge.l{left:0;border-radius:0 12px 12px 0}.edge.r{right:0;border-radius:12px 0 0 12px;background:linear-gradient(270deg,#7a5a3c,#5e432c)}
 .edge:focus-visible{outline:2px solid var(--copper)}
 @media(max-width:760px){
-  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "phoro" "remote" "fiche";padding:10px;gap:12px}
-  .stage{order:0}.remote{order:1;position:static;border-radius:24px}.fiche{order:2}
-  .keys{grid-template-columns:repeat(4,1fr)}.keys.three{grid-template-columns:repeat(3,1fr)}
+  .app{display:flex;flex-direction:column;padding:10px;gap:12px}
+  .side{display:contents}
+  .stage{order:0}.phoro{order:1}.remote{order:2;border-radius:24px}.fiche{order:3}
+  .speech::after{left:40px;top:auto;bottom:-10px;margin-top:0;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+  .remote .keys{flex-wrap:wrap}
   .screen{transform:none;max-height:none}
   .phoro,.phoro.single{width:100%;height:auto;aspect-ratio:478/450}
 }
@@ -128,26 +129,17 @@ th{color:#5c6875;font-weight:500}
 <button class="edge r" data-panel="fiche" aria-label="Afficher la fiche patient">‹ Fiche patient</button>
 <div class="app">
   <aside class="remote" aria-label="Télécommande du projecteur">
-    <div class="brand"><i></i>Réfracto<button class="hidebtn" data-panel="remote" title="Masquer la télécommande" aria-label="Masquer la télécommande">‹</button></div>
-    <div class="sub">télécommande du projecteur</div>
-    <div class="cap">TEST</div>
-    <div class="keys" id="testBar">
-      <button data-test="acuity">Acuité</button>
-      <button data-test="duo">Rouge / Vert</button>
-      <button data-test="fan">Cadran</button>
-      <button data-test="jcc">Croisé</button>
-    </div>
-    <div class="cap">DISTANCE</div>
-    <div class="keys">
-      <button data-dist="far">Loin</button>
-      <button data-dist="near">Près 40 cm</button>
-    </div>
-    <div class="cap">ŒIL</div>
-    <div class="keys three">
-      <button data-occl="OD">OD</button>
-      <button data-occl="OG">OG</button>
-      <button data-occl="OU">ODG</button>
-    </div>
+    <div class="brand"><span><i></i>Réfracto</span><span class="sub">télécommande</span></div>
+    <div class="grp"><div class="cap">TEST</div><div class="keys" id="testBar">
+      <button data-test="acuity">Acuité</button><button data-test="duo">Rouge / Vert</button><button data-test="fan">Cadran</button><button data-test="jcc">Croisé</button></div></div>
+    <div class="grp"><div class="cap">DISTANCE</div><div class="keys">
+      <button data-dist="far">Loin</button><button data-dist="near">Près 40 cm</button></div></div>
+    <div class="grp"><div class="cap">ŒIL</div><div class="keys">
+      <button data-occl="OD">OD</button><button data-occl="OG">OG</button><button data-occl="OU">ODG</button></div></div>
+    <div class="grp"><div class="cap">APPAREIL</div><div class="keys">
+      <button data-zoom="both">2 yeux</button><button data-zoom="OD">Zoom OD</button><button data-zoom="OG">Zoom OG</button></div></div>
+    <div class="grp"><div class="cap">LETTRES</div><div class="keys"><button id="newLetters">Nouvelles</button></div></div>
+    <button class="hidebtn" data-panel="remote" title="Masquer la télécommande" aria-label="Masquer la télécommande">×</button>
     <div class="hide" id="jccBar">
       <span class="lbl">Croisé</span>
       <button data-jm="axe">Axe</button>
@@ -158,16 +150,10 @@ th{color:#5c6875;font-weight:500}
       <button data-jp="0.5">±0.50</button>
       <span class="muted" id="jccInfo"></span>
     </div>
-    <div class="cap">APPAREIL</div>
-    <div class="keys three">
-      <button data-zoom="both">2 yeux</button>
-      <button data-zoom="OD">Zoom OD</button>
-      <button data-zoom="OG">Zoom OG</button>
-    </div>
-    <div class="cap">LETTRES</div>
-    <div class="keys"><button id="newLetters">Nouvelles lettres</button></div>
   </aside>
 
+  <div class="phoro"><svg id="ph" viewBox="40 0 1120 480" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="side">
   <main class="stage">
     <div class="wall"><div class="screen"><svg id="svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet"></svg></div></div>
     <div class="speech">
@@ -176,8 +162,6 @@ th{color:#5c6875;font-weight:500}
       <div class="react" id="react"></div>
     </div>
   </main>
-  <div class="phoro"><svg id="ph" viewBox="40 0 1120 480" preserveAspectRatio="xMidYMid meet"></svg></div>
-
   <aside class="fiche" aria-label="Fiche patient">
     <div class="clip"></div>
     <div class="paper">
@@ -232,6 +216,8 @@ th{color:#5c6875;font-weight:500}
       </details>
     </div>
   </aside>
+  </div>
+
 </div>
 <script>
 "use strict";
