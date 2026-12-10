@@ -16,13 +16,14 @@
 :root{--room:#0d1117;--room2:#161c24;--ink:#e9edf1;--muted:#8a96a3;--copper:#d9894a;--remote:#1b1e22;--key:#2a2e34;--od:#e4704b;--og:#4d9de0;--paper:#fbfbf7;--pink:#1d2a36;--ok:#1d8a52;--warn:#a86b00;--bad:#c0392b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:var(--ink);font:14px/1.45 Archivo,system-ui,sans-serif;background:radial-gradient(ellipse 70% 55% at 50% 0%,#28313d 0%,var(--room2) 45%,var(--room) 100%);overflow-x:clip}
+body{margin:0;color:var(--ink);font:14px/1.45 Archivo,system-ui,sans-serif;background:radial-gradient(ellipse 70% 55% at 50% 0%,#28313d 0%,var(--room2) 45%,var(--room) 100%) fixed;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 button{font:inherit;cursor:pointer;user-select:none}
-.app{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;gap:18px;padding:18px;min-height:100vh}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 330px;grid-template-areas:"remote stage fiche" "phoro phoro phoro";gap:18px;padding:18px;min-height:100vh}
+.remote{grid-area:remote}.stage{grid-area:stage}.fiche{grid-area:fiche}
 .hide{display:none!important}
 /* télécommande */
-.remote{align-self:start;position:sticky;top:18px;background:linear-gradient(160deg,#2a2f36,#15181c 70%);border-radius:34px 34px 28px 28px;padding:22px 16px 26px;box-shadow:0 20px 40px #0008,inset 0 1px 0 #ffffff22,inset 0 -2px 0 #0006;border:1px solid #0b0c0e}
+.remote{align-self:start;background:linear-gradient(160deg,#2a2f36,#15181c 70%);border-radius:34px 34px 28px 28px;padding:22px 16px 26px;box-shadow:0 20px 40px #0008,inset 0 1px 0 #ffffff22,inset 0 -2px 0 #0006;border:1px solid #0b0c0e}
 .remote .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.3px;font-size:17px;margin:0 4px 4px}
 .remote .brand i{width:10px;height:10px;border-radius:50%;background:#6ee07a;box-shadow:0 0 8px #6ee07a}
 .remote .sub{color:var(--muted);font-size:11.5px;margin:0 4px 14px}
@@ -41,7 +42,7 @@ button{font:inherit;cursor:pointer;user-select:none}
 /* scène */
 .stage{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0}
 .wall{width:100%;display:flex;justify-content:center;perspective:1400px;padding-top:6px}
-.screen{position:relative;width:min(100%,760px);aspect-ratio:4/3;max-height:46vh;background:#fdfdf9;border-radius:6px;transform:rotateX(3deg);transform-origin:50% 0;box-shadow:0 0 0 10px #22272e,0 0 0 11px #0007,0 0 90px 20px #fff5dc22,0 30px 60px #0009}
+.screen{position:relative;width:min(100%,760px);aspect-ratio:4/3;max-height:44vh;background:#fdfdf9;border-radius:6px;transform:rotateX(3deg);transform-origin:50% 0;box-shadow:0 0 0 10px #22272e,0 0 0 11px #0007,0 0 90px 20px #fff5dc22,0 30px 60px #0009}
 .screen svg{width:100%;height:100%;display:block}
 .screen::before{content:"";position:absolute;inset:-60px 0 auto;height:60px;background:radial-gradient(ellipse at 50% 100%,#fff3d433,transparent 70%);pointer-events:none}
 .speech{position:relative;max-width:640px;width:100%;background:#fff;color:#16202a;border-radius:18px;padding:12px 18px 12px 62px;box-shadow:0 10px 30px #0007}
@@ -50,16 +51,17 @@ button{font:inherit;cursor:pointer;user-select:none}
 .speech .who{font-size:11px;color:#6a7784;letter-spacing:.6px}
 .speech .say{font-size:16.5px;font-weight:600;line-height:1.35}
 .speech .react{color:#a35a1c;font-size:13.5px;min-height:18px}
-.phoro{width:100%;max-width:1200px;aspect-ratio:1200/480}
+.phoro{grid-area:phoro;justify-self:center;width:100%;max-width:1500px;aspect-ratio:1120/480}
+.phoro.single{width:auto;height:min(80vh,760px);aspect-ratio:478/450}
 .phoro svg{width:100%;height:100%;display:block;filter:drop-shadow(0 24px 30px #0009)}
 #ph [data-act],#ph [data-aux],#ph [data-flip],#ph [data-auxset]{cursor:pointer}
 #ph [data-act]:hover,#ph [data-aux]:hover,#ph [data-flip]:hover,#ph [data-auxset]:hover{filter:brightness(1.12)}
 #ph text{font-family:Archivo,system-ui,sans-serif;pointer-events:none}
 #ph,#ph [data-drag]{touch-action:none}
 /* fiche sur porte-bloc */
-.fiche{align-self:start;position:sticky;z-index:0;top:18px;background:linear-gradient(#7a5a3c,#5e432c);border-radius:14px;padding:30px 12px 12px;box-shadow:0 20px 40px #0008}
+.fiche{align-self:start;position:relative;z-index:0;top:18px;background:linear-gradient(#7a5a3c,#5e432c);border-radius:14px;padding:30px 12px 12px;box-shadow:0 20px 40px #0008}
 .fiche .clip{position:absolute;top:-8px;left:50%;width:120px;height:34px;margin-left:-60px;border-radius:8px;background:linear-gradient(#e3e6e9,#9aa1a8);box-shadow:0 3px 6px #0006}
-.paper{background:var(--paper) repeating-linear-gradient(transparent 0 25px,#dbe6f2 25px 26px);color:#1d2630;border-radius:4px;padding:14px 14px 16px;box-shadow:0 2px 6px #0004;max-height:calc(100vh - 80px);overflow:auto}
+.paper{background:var(--paper) repeating-linear-gradient(transparent 0 25px,#dbe6f2 25px 26px);color:#1d2630;border-radius:4px;padding:14px 14px 16px;box-shadow:0 2px 6px #0004}
 .paper h2{font:700 12px Archivo,sans-serif;letter-spacing:1px;color:#5c6875;margin:14px 0 6px}
 .paper h2:first-child{margin-top:0}
 .paper .hand{font-family:Caveat,cursive;font-size:21px;line-height:1.15;color:#1f3f8a}
@@ -85,13 +87,13 @@ table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
 td,th{padding:4px 3px;border-bottom:1px solid #e1e7ed;text-align:left}
 th{color:#5c6875;font-weight:500}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
-@media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr)}.fiche{grid-column:1/-1;position:relative;margin-top:10px}.paper{max-height:none}}
+@media(max-width:1100px){.app{grid-template-columns:200px minmax(0,1fr);grid-template-areas:"remote stage" "phoro phoro" "fiche fiche"}.fiche{margin-top:10px}.paper{max-height:none}}
 @media(max-width:760px){
-  .app{grid-template-columns:minmax(0,1fr);padding:10px;gap:12px}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "phoro" "remote" "fiche";padding:10px;gap:12px}
   .stage{order:0}.remote{order:1;position:static;border-radius:24px}.fiche{order:2}
   .keys{grid-template-columns:repeat(4,1fr)}.keys.three{grid-template-columns:repeat(3,1fr)}
   .screen{transform:none;max-height:none}
-  .phoro{aspect-ratio:478/450}
+  .phoro,.phoro.single{width:100%;height:auto;aspect-ratio:478/450}
 }
 </style>
 </head>
@@ -128,6 +130,12 @@ th{color:#5c6875;font-weight:500}
       <button data-jp="0.5">±0.50</button>
       <span class="muted" id="jccInfo"></span>
     </div>
+    <div class="cap">APPAREIL</div>
+    <div class="keys three">
+      <button data-zoom="both">2 yeux</button>
+      <button data-zoom="OD">Zoom OD</button>
+      <button data-zoom="OG">Zoom OG</button>
+    </div>
     <div class="cap">LETTRES</div>
     <div class="keys"><button id="newLetters">Nouvelles lettres</button></div>
   </aside>
@@ -139,8 +147,8 @@ th{color:#5c6875;font-weight:500}
       <div class="say" id="say">—</div>
       <div class="react" id="react"></div>
     </div>
-    <div class="phoro"><svg id="ph" viewBox="0 0 1200 480" preserveAspectRatio="xMidYMid meet"></svg></div>
   </main>
+  <div class="phoro"><svg id="ph" viewBox="40 0 1120 480" preserveAspectRatio="xMidYMid meet"></svg></div>
 
   <aside class="fiche" aria-label="Fiche patient">
     <div class="clip"></div>
@@ -223,7 +231,7 @@ function sc(v){const c=-2*Math.hypot(v.J0,v.J45);let A=Math.atan2(v.J45,v.J0)/2/
 /* --- état --- */
 let P;   // patient
 const S={lens:{OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}},add:0,test:"acuity",dist:"far",occl:"OD",
-  jcc:{mode:"axe",p:0.25,ori:0,face:1},aux:{OD:"O",OG:"OC"},rot:{},pd:64,conv:false,view:"OD",letters:[],react:""};
+  jcc:{mode:"axe",p:0.25,ori:0,face:1},aux:{OD:"O",OG:"OC"},rot:{},pd:64,conv:false,view:"OD",zoom:"both",letters:[],react:""};
 
 function genEye(prof){
   switch(prof){
@@ -435,6 +443,7 @@ function updatePanel(){
   document.querySelectorAll("[data-test]").forEach(b=>b.classList.toggle("on",b.dataset.test===S.test));
   document.querySelectorAll("[data-dist]").forEach(b=>b.classList.toggle("on",b.dataset.dist===S.dist));
   document.querySelectorAll("[data-occl]").forEach(b=>b.classList.toggle("on",b.dataset.occl===S.occl));
+  document.querySelectorAll("[data-zoom]").forEach(b=>b.classList.toggle("on",b.dataset.zoom===S.zoom));
   document.querySelectorAll("[data-jm]").forEach(b=>b.classList.toggle("on",b.dataset.jm===S.jcc.mode));
   document.querySelectorAll("[data-jp]").forEach(b=>b.classList.toggle("on",+b.dataset.jp===S.jcc.p));
   $("#jccBar").classList.toggle("hide",S.test!=="jcc");
@@ -465,10 +474,11 @@ document.addEventListener("click",ev=>{
   if(d.auxset){const [e,v]=d.auxset.split("|");change(()=>setAux(e,v));return;}
   if(d.aux){change(()=>cycleAux(d.aux));return;}
   if(d.flip){S.jcc.face=S.jcc.face===1?2:1;render();return;}
-  if(d.act==="view"){S.view=S.view==="OD"?"OG":"OD";drawPhoropter();return;}
+  if(d.act==="view"){if(window.innerWidth<760)S.view=S.view==="OD"?"OG":"OD";else S.zoom=S.zoom==="OD"?"OG":"OD";updatePanel();return;}
   if(d.act==="pd"){change(()=>{S.pd=Math.max(50,Math.min(78,S.pd+(+d.d)));});return;}
   if(d.act==="conv"){change(()=>{S.conv=!S.conv;});return;}
   if(d.act==="jcc"){if(S.test==="jcc"&&S.occl===d.eye){S.test="acuity";}else{S.test="jcc";setOccl(d.eye);}S.react="";render();return;}
+  if(d.zoom){S.zoom=d.zoom;updatePanel();return;}
   if(d.test){S.test=d.test;S.react="";render();}
   else if(d.dist){S.dist=d.dist;S.react="";render();}
   else if(d.occl){setOccl(d.occl);S.react="";render();}
@@ -639,9 +649,11 @@ function drawPhoropter(){
   if(0)g+=T(600,near?366:372,near?(S.conv?"VP · convergence en place":"VP · leviers de convergence ?"):"vision de loin",`font-size="11" fill="${near?"#e0b85f":"#8fa3b5"}"`);
   g+=housing("OD",330-sh,-1)+housing("OG",870+sh,1);
   
-  const mob=window.innerWidth<760,me=S.view;
-  if(mob)g+=`<g data-act="view"><rect x="${me==="OD"?452:676}" y="38" width="76" height="30" rx="15" fill="#25313d" stroke="#4fb3a9"/>${T(me==="OD"?490:714,58,me==="OD"?"OG ›":"‹ OD",'font-size="14" font-weight="700" fill="#e6edf3"')}</g>`;
-  $("#ph").setAttribute("viewBox",mob?(me==="OD"?"58 30 478 450":"664 30 478 450"):"0 0 1200 480");
+  const mob=window.innerWidth<760,single=mob||S.zoom!=="both",me=mob?S.view:S.zoom;
+  $(".phoro").classList.toggle("single",single);
+  if(single)g+=`<g data-act="view"><rect x="${me==="OD"?452:676}" y="38" width="76" height="30" rx="15" fill="#25313d" stroke="#4fb3a9"/>${T(me==="OD"?490:714,58,me==="OD"?"OG ›":"‹ OD",'font-size="14" font-weight="700" fill="#e6edf3"')}</g>`;
+  const sh2=(S.pd-64)*2;
+  $("#ph").setAttribute("viewBox",single?(me==="OD"?`${58-sh2} 30 478 450`:`${664+sh2} 30 478 450`):"40 0 1120 480");
   $("#ph").innerHTML=g;
 }
 $("#ph").addEventListener("wheel",ev=>{const t=ev.target.closest("[data-wheel]");if(!t)return;ev.preventDefault();
