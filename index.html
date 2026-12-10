@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réfracto — simulateur de réfraction</title>
+<meta name="claude:search" content="Simulateur d'entraînement à la réfraction subjective pour opticiens et optométristes. On règle sphère, cylindre, axe et addition sur un réfracteur virtuel face à un patient simulé, et on fait des tests : échelle d'acuité, rouge/vert, cadran astigmate, cylindre croisé. L'écran montre les tests floutés selon l'erreur résiduelle, sur un panneau sombre type instrument.">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#0f1720;--panel:#16212c;--panel2:#1d2a37;--line:#2a3a4a;--text:#e6edf3;--muted:#8fa3b5;--accent:#4fb3a9;--od:#e8896c;--og:#6cb0e8;--ok:#5cc28a;--warn:#e0b85f;--bad:#e06a6a}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;letter-spacing:.4px}
+header h1 span{color:var(--accent)}
+header .sp{flex:1}
+select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(400px,1fr) 430px;gap:12px;padding:12px;height:max(860px,calc(100vh - 54px))}
+
+.left{display:flex;flex-direction:column;gap:10px;min-height:0}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar .lbl{color:var(--muted);font-size:12px;margin:0 4px 0 8px;text-transform:uppercase;letter-spacing:1px}
+.screen{flex:1;background:#fbfbf8;border-radius:10px;overflow:hidden;min-height:300px;box-shadow:inset 0 0 0 1px #d9d9d2}
+.screen svg{width:100%;height:100%;display:block}
+.phoro{grid-column:1/-1;min-height:0;background:radial-gradient(ellipse at 50% 30%,#24303c,#0e151c 75%);border:1px solid var(--line);border-radius:12px}
+.phoro svg{width:100%;height:100%;display:block}
+#ph [data-act],#ph [data-aux],#ph [data-flip],#ph [data-auxset]{cursor:pointer}
+#ph [data-act]:hover,#ph [data-aux]:hover,#ph [data-flip]:hover,#ph [data-auxset]:hover{filter:brightness(1.18)}
+#ph text{font-family:system-ui,sans-serif;pointer-events:none}
+#ph [data-drag]{touch-action:none}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto;padding:8px;gap:8px}
+  .app .right{display:contents}
+  .left{order:0}.speech{order:1}.phoro{order:2}.right>.card{order:3}
+  .screen{flex:none;aspect-ratio:4/3;min-height:0}
+  .phoro{grid-column:auto;aspect-ratio:1200/480}
+  header h1 span{display:none}
+  button{padding:9px 12px;min-height:40px}
+  .bar .lbl{width:100%;margin:4px 0 0}
+}
+@media(max-width:760px){.phoro{aspect-ratio:478/450}}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;user-select:none}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:600}
+button.primary{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:600}
+.speech{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 14px;min-height:62px}
+.speech .who{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.speech .say{font-size:16px;margin-top:2px}
+.speech .react{color:var(--warn);font-size:13px;margin-top:4px;min-height:18px}
+.right{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.right>*{flex:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h2{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:600}
+.eye{border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+.eye.active{border-color:currentColor}
+.eye.OD{color:var(--od)}.eye.OG{color:var(--og)}
+.eye .t{font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between}
+.eye .t small{color:var(--muted);font-weight:400}
+.row{display:flex;align-items:center;gap:4px;margin:4px 0;color:var(--text)}
+.row .k{width:44px;color:var(--muted);font-size:12px}
+.row .v{width:70px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;background:#0c131a;border-radius:6px;padding:4px 0}
+.row button{padding:4px 7px;min-width:42px;font-size:12px}
+.muted{color:var(--muted);font-size:12px}
+.pat div{margin:2px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:500}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+details summary{cursor:pointer;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+details ol{padding-left:18px;margin:8px 0 0}
+details li{margin:4px 0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Réfracto <span>· simulateur de réfraction subjective</span></h1>
+  <div class="sp"></div>
+  <select id="profile">
+    <option value="random">Aléatoire</option>
+    <option value="myope">Myope</option>
+    <option value="hyper">Hypermétrope</option>
+    <option value="astS">Astigmate simple</option>
+    <option value="astC">Astigmate composé</option>
+    <option value="astM">Astigmate mixte</option>
+    <option value="presby">Presbyte</option>
+  </select>
+  <button class="primary" id="newPat">Nouveau patient</button>
+</header>
+
+<div class="app">
+  <div class="left">
+    <div class="bar" id="testBar">
+      <span class="lbl">Test</span>
+      <button data-test="acuity">Échelle d'acuité</button>
+      <button data-test="duo">Rouge / Vert</button>
+      <button data-test="fan">Cadran astigmate</button>
+      <button data-test="jcc">Cylindre croisé</button>
+      <span class="lbl">Distance</span>
+      <button data-dist="far">Loin</button>
+      <button data-dist="near">Près 40 cm</button>
+      <span class="lbl">Œil</span>
+      <button data-occl="OD">OD</button>
+      <button data-occl="OG">OG</button>
+      <button data-occl="OU">ODG</button>
+    </div>
+    <div class="bar hide" id="jccBar">
+      <span class="lbl">Croisé</span>
+      <button data-jm="axe">Axe</button>
+      <button data-jm="puis">Puissance</button>
+      <button data-jm="rech">Recherche</button>
+      <button id="jOri" class="hide">Orientation 90/180</button>
+      <button data-jp="0.25">±0.25</button>
+      <button data-jp="0.5">±0.50</button>
+      <span class="muted" id="jccInfo"></span>
+    </div>
+    <div class="screen"><svg id="svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet"></svg></div>
+  </div>
+
+  <div class="right">
+    <div class="speech">
+      <div class="who">Le patient</div>
+      <div class="say" id="say">—</div>
+      <div class="react" id="react"></div>
+    </div>
+    <div class="card">
+      <h2>Patient</h2>
+      <div class="pat" id="pat"></div>
+      <div class="row" style="margin-top:8px">
+        <button id="loadAuto">Charger l'autoréf.</button>
+        <button id="reset">Remettre à zéro</button>
+        <button id="newLetters">Nouvelles lettres</button>
+      </div>
+    </div>
+
+    <div class="card"><details>
+      <summary>Saisie chiffrée (cylindre négatif)</summary>
+      <div id="eyes"></div>
+      <div class="row"><span class="k">ODG</span>
+        <button data-act="S" data-eye="both" data-d="-0.25">Sph −0.25</button>
+        <button data-act="S" data-eye="both" data-d="0.25">Sph +0.25</button>
+      </div>
+      <div class="row"><span class="k">Add</span>
+        <button data-act="add" data-d="-0.25">−</button>
+        <span class="v" id="v-add"></span>
+        <button data-act="add" data-d="0.25">+</button>
+        <span class="muted">&nbsp;utilisée en vision de près</span>
+      </div>
+    </details></div>
+
+    <div class="card">
+      <h2>Résultat</h2>
+      <button class="primary" id="evalBtn">Évaluer ma prescription</button>
+      <div id="eval" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Rappel de méthode</summary>
+        <ol>
+          <li><b>Monoculaire, loin :</b> partir de l'autoréf. ou de 0, brouiller en plus puis réduire le plus jusqu'à la meilleure acuité (max de plus pour la max d'acuité). Un œil jeune accommode : trop de moins ne dégrade pas l'acuité, les lettres paraissent juste « plus petites et plus noires ».</li>
+          <li><b>Rouge / vert :</b> rouge plus net → ajouter −0.25 ; vert plus net → ajouter +0.25 ; viser l'égalité ou un léger avantage rouge.</li>
+          <li><b>Cadran :</b> brouiller (~+0.75 au-delà) puis lire les lignes les plus noires. Règle des 30 : axe du cylindre négatif = plus petite heure × 30.</li>
+          <li><b>Cylindre croisé — axe :</b> tourner l'axe du cylindre vers l'axe moins de la face préférée (5–10°), jusqu'à égalité.</li>
+          <li><b>Cylindre croisé — puissance :</b> face 1 (axe moins sur l'axe du cyl.) préférée → ajouter −0.25 cyl ; face 2 → retirer −0.25. Compenser +0.25 sph par −0.50 cyl ajouté.</li>
+          <li><b>Recherche :</b> sans cylindre, présenter le croisé à 90/180 puis 45/135 pour détecter un astigmatisme.</li>
+          <li><b>Près :</b> ajouter l'addition minimale qui donne une lecture nette à 40 cm.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+  <div class="phoro"><svg id="ph" viewBox="0 0 1200 480" preserveAspectRatio="xMidYMid meet"></svg></div>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const DEG=Math.PI/180;
+const LINES=[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0,1.2];
+const SLOAN="CDHKNORSVZ".split("");
+const U=12;          // hauteur d'une lettre 10/10 (unités SVG)
+const K=U/2;         // flou (écart-type) par dioptrie
+const PROFILES={random:"Aléatoire",myope:"Myope",hyper:"Hypermétrope",astS:"Astigmate simple",astC:"Astigmate composé",astM:"Astigmate mixte",presby:"Presbyte"};
+
+const rnd=(a,b,st=0.25)=>{const n=Math.round((b-a)/st);return +(a+st*Math.floor(Math.random()*(n+1))).toFixed(2);};
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const normA=a=>{a=Math.round(a)%180;if(a<=0)a+=180;return a;};
+const fmt=x=>{x=Math.round(x*100)/100;return (x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(2);};
+const fmtL=l=>`${fmt(l.S)} (${l.C===0?"0.00":fmt(l.C)}) ${Math.round(l.A)}°`;
+
+/* --- vecteurs de puissance (Thibos) --- */
+const pv=l=>({M:l.S+l.C/2,J0:-(l.C/2)*Math.cos(2*l.A*DEG),J45:-(l.C/2)*Math.sin(2*l.A*DEG)});
+const vadd=(a,b)=>({M:a.M+b.M,J0:a.J0+b.J0,J45:a.J45+b.J45});
+const vsub=(a,b)=>({M:a.M-b.M,J0:a.J0-b.J0,J45:a.J45-b.J45});
+function sc(v){const c=-2*Math.hypot(v.J0,v.J45);let A=Math.atan2(v.J45,v.J0)/2/DEG;if(Math.abs(c)<1e-6)A=180;A=(A+180)%180;return{S:v.M-c/2,C:c,A};}
+
+/* --- état --- */
+let P;   // patient
+const S={lens:{OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}},add:0,test:"acuity",dist:"far",occl:"OD",
+  jcc:{mode:"axe",p:0.25,ori:0,face:1},aux:{OD:"O",OG:"OC"},rot:{},letters:[],react:""};
+
+function genEye(prof){
+  switch(prof){
+    case "myope": return{S:-rnd(0.5,6),C:0,A:180};
+    case "hyper": return{S:rnd(0.75,4),C:0,A:180};
+    case "astS": {if(Math.random()<.5)return{S:0,C:-rnd(0.75,3),A:0};const x=rnd(0.75,3);return{S:x,C:-x,A:0};}
+    case "astC": {if(Math.random()<.5)return{S:-rnd(0.5,4),C:-rnd(0.75,2.5),A:0};const c=-rnd(0.5,2);return{S:+(-c+rnd(0.5,3)).toFixed(2),C:c,A:0};}
+    case "astM": {const s=rnd(0.5,2);return{S:s,C:-(s+rnd(0.5,2)),A:0};}
+    case "presby": {const c=Math.random()<.5?0:-rnd(0.25,1.25);return{S:rnd(-3,2.5),C:c,A:0};}
+  }
+}
+const COMPLAINTS={
+  myope:"Voit flou de loin, lit bien de près.",
+  hyper:"Fatigue visuelle et maux de tête en fin de journée, surtout sur écran.",
+  astS:"Vision un peu floue et « dédoublée », de loin comme de près.",
+  astC:"Vision floue et déformée à toutes les distances.",
+  astM:"Vision floue, lettres qui « bavent », fatigue.",
+  presby:"Doit éloigner son téléphone pour lire, gêne le soir."
+};
+function newPatient(){
+  let prof=$("#profile").value;const shown=prof!=="random";
+  if(prof==="random")prof=pick(["myope","hyper","astS","astC","astM","presby"]);
+  const age=prof==="presby"?rint(45,70):prof==="hyper"?rint(15,40):rint(18,42);
+  const od=genEye(prof);
+  if(od.C!==0)od.A=normA(rint(1,36)*5);
+  const og={...od};
+  if(["myope","hyper","presby"].includes(prof))og.S=+(od.S+pick([-0.25,0,0,0.25])).toFixed(2);
+  og.A=od.C!==0?normA(180-od.A+pick([-10,-5,0,5,10])):180;
+  const ampMax=Math.max(0,15-0.25*age);
+  const amp=Math.max(0.25,ampMax/2);          // accommodation utilisable
+  const reqAdd=Math.max(0,Math.ceil((2.5-amp)*4)/4);
+  P={prof,shown,age,amp,reqAdd,baseVA:age<60?1.2:1.0,eyes:{OD:od,OG:og}};
+  P.auto={};
+  for(const e of ["OD","OG"]){
+    const r=P.eyes[e];let s=r.S+pick([-0.25,0,0,0.25]);
+    if(age<40)s-=pick([0,0.25,0.5,0.75]);           // accommodation instrumentale
+    let c=Math.min(0,r.C+pick([-0.25,0,0.25]));
+    P.auto[e]={S:+s.toFixed(2),C:+c.toFixed(2),A:c===0?180:normA(r.A+pick([-10,-5,0,5,10]))};
+  }
+  S.lens={OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}};S.add=0;S.react="";setOccl(S.occl);
+  $("#eval").innerHTML="";
+  newLetters();
+}
+function newLetters(){S.letters=LINES.map(()=>{const a=[];while(a.length<7){const c=pick(SLOAN);if(a[a.length-1]!==c)a.push(c);}return a;});}
+
+/* --- optique --- */
+function residual(eye,o={}){
+  const L=o.lens||S.lens[eye];const near=o.near??(S.dist==="near");
+  const need=pv(P.eyes[eye]);if(near)need.M+=2.5;
+  let prov=pv(L);if(near)prov.M+=S.add;
+  if(o.extra)prov=vadd(prov,pv(o.extra));
+  if(!o.lens&&S.aux[eye]==="R")prov.M+=1.5;   // lentille de skiascopie
+  if(!o.lens&&S.aux[eye]==="+.12")prov.M+=0.12;
+  return vsub(need,prov);
+}
+function optics(v,{accom=true,shift=0}={}){
+  const s=sc(v);const p1=s.S+shift,p2=s.S+s.C+shift;const M=(p1+p2)/2;
+  const a=accom?Math.min(Math.max(M,0),P.amp):0;
+  const e1=p1-a,e2=p2-a;
+  return{e1,e2,A:s.A,B:Math.sqrt((e1*e1+e2*e2)/2),a,M:M-a};
+}
+const va=o=>Math.min(o.ph?0.7:9,Math.max(0.03,P.baseVA*Math.pow(10,-0.5*o.B)));
+const visEyes=()=>S.occl==="OU"?["OD","OG"]:[S.occl];
+function ph(x,e){if(S.aux[e]==="PH"){x.e1*=.3;x.e2*=.3;x.B*=.3;x.ph=true;}return x;}
+function best(o={},opt={}){let r=null;for(const e of visEyes()){const x=ph(optics(residual(e,o),opt),e);x.eye=e;if(!r||x.B<r.B)r=x;}return r;}
+const rot=k=>S.rot[k]||0;
+function step(act,e,dv){ // dv : variation (dioptries ou degrés)
+  const L=S.lens[e];
+  if(act==="S"){L.S=Math.max(-20,Math.min(20,+(L.S+dv).toFixed(2)));S.rot["S"+e]=rot("S"+e)+dv*16;}
+  if(act==="C"){L.C=Math.max(-8,Math.min(0,+(L.C+dv).toFixed(2)));S.rot["C"+e]=rot("C"+e)-dv*72;}
+  if(act==="A"){L.A=normA(L.A+dv);S.rot["A"+e]=rot("A"+e)+dv*3;}
+}
+function setOccl(o){S.occl=o;for(const e of ["OD","OG"])if(S.aux[e]==="OC")S.aux[e]="O";
+  if(o==="OD")S.aux.OG="OC";if(o==="OG")S.aux.OD="OC";}
+const AUX=["O","R","P135°","P45°","RMV","RMH","GL","+.12","PH","6ΔU","10ΔI","±.50","OC"];
+const AUX_OK=["O","R","+.12","PH","OC"];
+function setAux(e,v){const o=e==="OD"?"OG":"OD";S.aux[e]=v;if(v==="OC"&&S.aux[o]==="OC")S.aux[o]="O";S.occl=S.aux.OD==="OC"?"OG":S.aux.OG==="OC"?"OD":"OU";}
+function cycleAux(e){const o=e==="OD"?"OG":"OD";S.aux[e]=AUX[(AUX.indexOf(S.aux[e])+1)%AUX.length];
+  if(S.aux[e]==="OC"&&S.aux[o]==="OC")S.aux[o]="O";
+  S.occl=S.aux.OD==="OC"?"OG":S.aux.OG==="OC"?"OD":"OU";}
+
+/* --- rendu SVG --- */
+function filt(id,o){const sx=Math.max(0.01,K*Math.abs(o.e1)),sy=Math.max(0.01,K*Math.abs(o.e2));
+  return `<filter id="${id}" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="3200" height="3200"><feGaussianBlur stdDeviation="${sx.toFixed(2)} ${sy.toFixed(2)}"/></filter>`;}
+// la vue du patient est le miroir de la notation TABO de l'examinateur : rotate(A) en SVG
+const wrap=(id,A,cx,cy,c)=>`<g transform="rotate(${A.toFixed(2)} ${cx} ${cy})"><g filter="url(#${id})"><g transform="rotate(${(-A).toFixed(2)} ${cx} ${cy})">${c}</g></g></g>`;
+const letter=(x,y,h,c,fill="#111")=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(h/0.72).toFixed(1)}" font-family="Arial,Helvetica,sans-serif" font-weight="700" text-anchor="middle" fill="${fill}">${c}</text>`;
+
+function acuityChart(){
+  let y=22,body="",labels="";
+  LINES.forEach((v,i)=>{const h=U/v,n=Math.min(7,Math.max(1,Math.round(v*10))),w=h*1.6,x0=400-(n-1)*w/2;y+=h;
+    for(let j=0;j<n;j++)body+=letter(x0+j*w,y,h,S.letters[i][j]);
+    labels+=`<text x="34" y="${y.toFixed(1)}" font-size="12" fill="#9a9a90" font-family="system-ui">${v.toFixed(1)}</text>`;
+    y+=h*0.5;});
+  return{body,labels};
+}
+function lettersBlock(cx,yStart,sizes,set){let y=yStart,b="";sizes.forEach((v,i)=>{const h=U/v,n=4,w=h*1.6;y+=h;for(let j=0;j<n;j++)b+=letter(cx-(n-1)*w/2+j*w,y,h,set[i][j]);y+=h*0.6;});return b;}
+
+function render(){
+  const near=S.dist==="near";let defs="",c="";
+  if(S.test==="acuity"){
+    const o=best();defs=filt("fm",o);const ch=acuityChart();
+    c=wrap("fm",o.A,400,300,ch.body)+ch.labels;
+  } else if(S.test==="duo"){
+    const r=best({}, {accom:false,shift:0.25}),g=best({}, {accom:false,shift:-0.25});
+    defs=filt("fr",r)+filt("fg",g);
+    c=`<rect x="90" y="140" width="310" height="320" fill="#c0392b"/><rect x="400" y="140" width="310" height="320" fill="#2e8b3e"/>`;
+    const set=[S.letters[3],S.letters[5],S.letters[7]];
+    c+=wrap("fr",r.A,245,300,lettersBlock(245,170,[0.4,0.6,0.8],set)+`<circle cx="245" cy="410" r="22" fill="none" stroke="#111" stroke-width="5"/>`);
+    c+=wrap("fg",g.A,555,300,lettersBlock(555,170,[0.4,0.6,0.8],set)+`<circle cx="555" cy="410" r="22" fill="none" stroke="#111" stroke-width="5"/>`);
+  } else if(S.test==="fan"){
+    const o=best();defs=filt("ff",o);let rays="",lab="";const cx=400,cy=305;
+    for(let psi=0;psi<180;psi+=15){const cs=Math.cos(psi*DEG),sn=Math.sin(psi*DEG);
+      for(const sg of [1,-1])rays+=`<line x1="${cx+sg*40*cs}" y1="${cy-sg*40*sn}" x2="${cx+sg*225*cs}" y2="${cy-sg*225*sn}" stroke="#111" stroke-width="5" stroke-linecap="round"/>`;}
+    for(let h=1;h<=12;h++){const t=(90-30*h)*DEG;lab+=`<text x="${cx+262*Math.cos(t)}" y="${cy-262*Math.sin(t)+8}" font-size="22" text-anchor="middle" fill="#555" font-family="system-ui" font-weight="600">${h}</text>`;}
+    c=wrap("ff",o.A,cx,cy,rays)+lab;
+  } else if(S.test==="jcc"){
+    if(S.occl==="OU"){c=`<text x="400" y="300" text-anchor="middle" font-size="22" fill="#777" font-family="system-ui">Occluez un œil pour le cylindre croisé</text>`;}
+    else{const [f1,f2]=jccFaces();const o1=optics(residual(S.occl,{extra:f1.lens})),o2=optics(residual(S.occl,{extra:f2.lens}));
+      defs=filt("j1",o1)+filt("j2",o2);const set=[S.letters[4],S.letters[6]];
+      for(const [i,o,x] of [[1,o1,215],[2,o2,585]]){
+        c+=`<rect x="${x-165}" y="110" width="330" height="380" rx="14" fill="none" stroke="${i===S.jcc.face?"#4fb3a9":"#ddd"}" stroke-width="${i===S.jcc.face?5:2}"/>`;
+        c+=`<text x="${x}" y="95" text-anchor="middle" font-size="26" fill="#666" font-family="system-ui" font-weight="700">Face ${i}</text>`;
+        c+=wrap(`j${i}`,o.A,x,300,lettersBlock(x,180,[0.5,0.7],set)+[0,1,2,3,4,5,6,7].map(k=>`<circle cx="${x+70*Math.cos(k*Math.PI/4)}" cy="${400+30*Math.sin(k*Math.PI/4)}" r="6" fill="#111"/>`).join(""));
+      }}
+  }
+  if(near)c+=`<text x="785" y="590" text-anchor="end" font-size="14" fill="#999" font-family="system-ui">Vision de près — 40 cm</text>`;
+  $("#svg").innerHTML=`<defs>${defs}</defs>${c}`;
+  updateSpeech();updatePanel();
+}
+
+/* --- cylindre croisé --- */
+function jccFaces(){
+  const L=S.lens[S.occl]||S.lens.OD,p=S.jcc.p;let a1,a2;
+  if(S.jcc.mode==="axe"){a1=L.A+45;a2=L.A-45;}
+  else if(S.jcc.mode==="puis"){a1=L.A;a2=L.A+90;}
+  else{a1=S.jcc.ori?45:90;a2=a1+90;}
+  const mk=a=>({lens:{S:p,C:-2*p,A:normA(a)},ax:normA(a)});
+  return[mk(a1),mk(a2)];
+}
+
+/* --- réponses du patient --- */
+function hourLabel(phi){ // orientation TABO -> heures vues par le patient
+  const psi=(180-phi+360)%180;let h=((90-psi)/30)%6;if(h<=0.01)h+=6;
+  h=Math.round(h*2)/2;if(h>6)h-=6;if(h===0)h=6;
+  const f=x=>Number.isInteger(x)?`${x}h`:`${Math.floor(x)}h30`;return `${f(h)} – ${f(h+6)}`;
+}
+function updateSpeech(){
+  let say="";
+  if(S.test==="acuity"){
+    const v=va(best());let last=null,i=-1;LINES.forEach((l,k)=>{if(l<=v*1.02){last=l;i=k;}});
+    if(last===null)say="Je ne lis même pas la plus grosse lettre.";
+    else{say=`Je lis jusqu'à la ligne ${last.toFixed(1)}.`;const nx=LINES[i+1];if(nx&&v>=nx*0.88)say+=` Et quelques lettres de la ligne ${nx.toFixed(1)}.`;}
+  } else if(S.test==="duo"){
+    const r=best({}, {accom:false,shift:0.25}),g=best({}, {accom:false,shift:-0.25});
+    say=Math.abs(r.B-g.B)<0.2?"C'est pareil sur le rouge et sur le vert.":r.B<g.B?"C'est plus net sur le rouge.":"C'est plus net sur le vert.";
+  } else if(S.test==="fan"){
+    const o=best();const d=Math.abs(o.e1)-Math.abs(o.e2);
+    if(Math.abs(d)<0.2)say="Toutes les lignes se ressemblent.";
+    else{const phi=Math.abs(o.e1)<Math.abs(o.e2)?o.A+90:o.A;say=`Les lignes ${hourLabel(phi)} sont plus noires.`;}
+  } else if(S.test==="jcc"){
+    if(S.occl==="OU")say="—";
+    else{const [f1,f2]=jccFaces();const b1=optics(residual(S.occl,{extra:f1.lens})).B,b2=optics(residual(S.occl,{extra:f2.lens})).B;
+      say=Math.abs(b1-b2)<0.05?"Les deux sont pareilles.":b1<b2?"La face 1 est meilleure.":"La face 2 est meilleure.";
+      $("#jccInfo").textContent=`Face 1 : axe moins à ${f1.ax}° · Face 2 : axe moins à ${f2.ax}°`;}
+  }
+  if(visEyes().some(e=>!AUX_OK.includes(S.aux[e])))say+=" (lentille auxiliaire non simulée : vision comme en O)";
+  $("#say").textContent=say;$("#react").textContent=S.react;
+}
+
+/* --- panneau --- */
+function buildEyes(){
+  $("#eyes").innerHTML=["OD","OG"].map(e=>`
+  <div class="eye ${e}" id="eye-${e}">
+    <div class="t">${e==="OD"?"OD — œil droit":"OG — œil gauche"} <small id="lbl-${e}"></small></div>
+    <div class="row"><span class="k">Sph</span><button data-act="S" data-eye="${e}" data-d="-0.25">−0.25</button><span class="v" id="v-${e}-S"></span><button data-act="S" data-eye="${e}" data-d="0.25">+0.25</button></div>
+    <div class="row"><span class="k">Cyl</span><button data-act="C" data-eye="${e}" data-d="-0.25">−0.25</button><span class="v" id="v-${e}-C"></span><button data-act="C" data-eye="${e}" data-d="0.25">+0.25</button></div>
+    <div class="row"><span class="k">Axe</span><button data-act="A" data-eye="${e}" data-d="-5">−5</button><button data-act="A" data-eye="${e}" data-d="-1">−1</button><span class="v" id="v-${e}-A"></span><button data-act="A" data-eye="${e}" data-d="1">+1</button><button data-act="A" data-eye="${e}" data-d="5">+5</button></div>
+  </div>`).join("");
+}
+function updatePanel(){
+  drawPhoropter();
+  for(const e of ["OD","OG"]){const L=S.lens[e];
+    $(`#v-${e}-S`).textContent=fmt(L.S);$(`#v-${e}-C`).textContent=L.C===0?"0.00":fmt(L.C);$(`#v-${e}-A`).textContent=Math.round(L.A)+"°";
+    $(`#eye-${e}`).classList.toggle("active",visEyes().includes(e));}
+  $("#v-add").textContent=fmt(S.add);
+  document.querySelectorAll("[data-test]").forEach(b=>b.classList.toggle("on",b.dataset.test===S.test));
+  document.querySelectorAll("[data-dist]").forEach(b=>b.classList.toggle("on",b.dataset.dist===S.dist));
+  document.querySelectorAll("[data-occl]").forEach(b=>b.classList.toggle("on",b.dataset.occl===S.occl));
+  document.querySelectorAll("[data-jm]").forEach(b=>b.classList.toggle("on",b.dataset.jm===S.jcc.mode));
+  document.querySelectorAll("[data-jp]").forEach(b=>b.classList.toggle("on",+b.dataset.jp===S.jcc.p));
+  $("#jccBar").classList.toggle("hide",S.test!=="jcc");
+  $("#jOri").classList.toggle("hide",S.jcc.mode!=="rech");$("#jOri").textContent=S.jcc.ori?"Orientation 45/135":"Orientation 90/180";
+  if(S.test!=="jcc"||S.occl==="OU")$("#jccInfo").textContent="";
+  const z={S:0,C:0,A:180};
+  const sc0=e=>{const v=va(optics(residual(e,{lens:z,near:false})));return v<0.1?"&lt;0.1":v.toFixed(1);};
+  $("#pat").innerHTML=`
+    <div><b>${P.age} ans</b> · ${P.shown?PROFILES[P.prof]:"profil inconnu"}</div>
+    <div class="muted">Plainte : ${COMPLAINTS[P.prof]}</div>
+    <div>AV loin sans correction : <span style="color:var(--od)">OD ${sc0("OD")}</span> · <span style="color:var(--og)">OG ${sc0("OG")}</span></div>
+    <div>Autoréf. : <span style="color:var(--od)">OD ${fmtL(P.auto.OD)}</span><br><span style="margin-left:66px;color:var(--og)">OG ${fmtL(P.auto.OG)}</span></div>`;
+}
+
+/* --- interactions --- */
+function snap(){const o=best();return{B:o.B,a:o.a};}
+function change(fn){
+  const b=snap();fn();const a=snap();const d=a.B-b.B;
+  if(S.test==="acuity"||S.test==="fan"||S.test==="duo"){
+    S.react=d<-0.05?"« C'est mieux. »":d>0.05?"« C'est moins bien. »":a.a>b.a+0.1?"« Pareil… les lettres paraissent plus petites et plus noires. »":"« Pas de différence. »";
+  } else S.react="";
+  render();
+}
+document.addEventListener("click",ev=>{
+  if(suppress){suppress=false;return;}
+  const t=ev.target.closest("button,[data-act],[data-aux],[data-flip],[data-auxset]");if(!t)return;const d=t.dataset;
+  if(d.auxset){const [e,v]=d.auxset.split("|");change(()=>setAux(e,v));return;}
+  if(d.aux){change(()=>cycleAux(d.aux));return;}
+  if(d.flip){S.jcc.face=S.jcc.face===1?2:1;render();return;}
+  if(d.act==="jcc"){if(S.test==="jcc"&&S.occl===d.eye){S.test="acuity";}else{S.test="jcc";setOccl(d.eye);}S.react="";render();return;}
+  if(d.test){S.test=d.test;S.react="";render();}
+  else if(d.dist){S.dist=d.dist;S.react="";render();}
+  else if(d.occl){setOccl(d.occl);S.react="";render();}
+  else if(d.jm){S.jcc.mode=d.jm;render();}
+  else if(d.jp){S.jcc.p=+d.jp;render();}
+  else if(d.act){
+    const dv=+d.d;
+    change(()=>{
+      if(d.act==="add"){S.add=Math.min(4,Math.max(0,+(S.add+dv).toFixed(2)));return;}
+      const eyes=d.eye==="both"?["OD","OG"]:[d.eye];
+      for(const e of eyes)step(d.act,e,dv);
+    });
+  }
+});
+$("#jOri").onclick=()=>{S.jcc.ori=S.jcc.ori?0:45;render();};
+$("#newPat").onclick=()=>{newPatient();render();};
+$("#newLetters").onclick=()=>{newLetters();render();};
+$("#loadAuto").onclick=()=>change(()=>{S.lens={OD:{...P.auto.OD},OG:{...P.auto.OG}};});
+$("#reset").onclick=()=>change(()=>{S.lens={OD:{S:0,C:0,A:180},OG:{S:0,C:0,A:180}};S.add=0;});
+$("#evalBtn").onclick=()=>{
+  let h=`<table><tr><th></th><th>Votre prescription</th><th>Réfraction réelle</th></tr>`;let notes="";
+  for(const e of ["OD","OG"]){const L=S.lens[e],R=P.eyes[e];const d=vsub(pv(L),pv(R));const dC=2*Math.hypot(d.J0,d.J45);const m=Math.max(Math.abs(d.M),dC);
+    const cls=m<=0.25?"ok":m<=0.5?"warn":"bad";
+    h+=`<tr><td style="color:var(--${e.toLowerCase()})"><b>${e}</b></td><td class="${cls}">${fmtL(L)}</td><td>${fmtL(R)}</td></tr>`;
+    const tips=[];if(d.M<-0.12)tips.push("trop de moins / pas assez de plus");if(d.M>0.12)tips.push("pas assez de moins / trop de plus");if(dC>0.12)tips.push(`écart cylindrique ${dC.toFixed(2)} D (puissance ou axe)`);
+    notes+=`<div class="${cls}">${e} : ${m<=0.25?"excellent":m<=0.5?"acceptable":"à revoir"}${tips.length?" — "+tips.join(", "):""} (écart équiv. sph. ${fmt(d.M)})</div>`;}
+  h+=`<tr><td><b>Add</b></td><td class="${Math.abs(S.add-P.reqAdd)<=0.25?"ok":"bad"}">${fmt(S.add)}</td><td>${fmt(P.reqAdd)}</td></tr></table>`;
+  $("#eval").innerHTML=`<div class="muted" style="margin:0 0 6px">Profil : ${PROFILES[P.prof]} · ${P.age} ans</div>`+h+`<div style="margin-top:6px">${notes}</div>`;
+};
+
+
+/* --- le réfracteur dessiné --- */
+const T=(x,y,str,o="")=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" ${o}>${str}</text>`;
+function readout(x,y,w,lab,val,col,bg="#071015"){return `<rect x="${x-w/2}" y="${y-15}" width="${w}" height="30" rx="5" fill="${bg}" stroke="#33475a"/>`+
+  `<text x="${x-w/2+5}" y="${y-5}" font-size="8" fill="#8fa3b5">${lab}</text>`+
+  T(x+4,y+9,val,`font-size="16" font-weight="700" fill="${col}" style="font-variant-numeric:tabular-nums"`);}
+const pol=(cx,cy,r,a)=>[cx+r*Math.cos(a*DEG),cy-r*Math.sin(a*DEG)];
+function gear(cx,cy,r,n,depth){let p=[];for(let i=0;i<n*2;i++){const a=i*180/n,rr=i%2?r-depth:r;const [x,y]=pol(cx,cy,rr,a);p.push(x.toFixed(1)+","+y.toFixed(1));}return p.join(" ");}
+function halfDisc(x,y,r,left){return `M${x},${y-r} A${r},${r} 0 0 ${left?0:1} ${x},${y+r} Z`;}
+function halfRing(x,y,R,r,left){const f=left?0:1,g=left?1:0;return `M${x},${y-R} A${R},${R} 0 0 ${f} ${x},${y+R} L${x},${y+r} A${r},${r} 0 0 ${g} ${x},${y-r} Z`;}
+function topHalf(x,y,r,top){return top?`M${x-r},${y} A${r},${r} 0 0 1 ${x+r},${y} Z`:`M${x-r},${y} A${r},${r} 0 0 0 ${x+r},${y} Z`;}
+
+function wheel(e,cx,side){ // grande molette de sphère, derrière le corps
+  const wx=cx+side*55,wy=275;
+  return `<polygon points="${gear(wx,wy,198,110,7)}" transform="rotate(${(-rot("S"+e)).toFixed(1)} ${wx} ${wy})" fill="url(#wheelG)" stroke="#1a1f24" stroke-width="1"/>`+
+    `<circle cx="${wx}" cy="${wy}" r="186" fill="none" stroke="#00000030" stroke-width="3"/>`+
+    `<path data-act="S" data-eye="${e}" data-d="0.25" data-wheel="S" data-drag="lin" d="${topHalf(wx,wy,198,true)}" fill="#fff" fill-opacity="0"/>`+
+    `<path data-act="S" data-eye="${e}" data-d="-0.25" data-wheel="S" data-drag="lin" d="${topHalf(wx,wy,198,false)}" fill="#fff" fill-opacity="0"/>`;
+}
+function housing(e,cx,side){
+  const L=S.lens[e],aux=S.aux[e],col=e==="OD"?"#e8896c":"#6cb0e8",act=visEyes().includes(e);
+  const ax=cx-side*55,ay=245;let g="";
+  // corps
+  g+=`<circle cx="${cx}" cy="278" r="172" fill="#000" opacity=".45" filter="url(#soft)"/>`;
+  g+=`<circle cx="${cx}" cy="270" r="170" fill="url(#bodyG)" stroke="${act?col:"#111519"}" stroke-width="${act?3:2}"/>`;
+  g+=`<circle cx="${cx}" cy="270" r="160" fill="none" stroke="#ffffff10" stroke-width="2"/>`;
+  g+=T(cx+side*220,182,"+",'font-size="22" font-weight="700" fill="#2b3036"')+T(cx+side*220,385,"−",'font-size="26" font-weight="700" fill="#2b3036"');
+  // fenêtre de sphère
+  const sx=cx+side*112;
+  g+=`<rect x="${sx-46}" y="258" width="92" height="44" rx="8" fill="#f4f6f7" stroke="#7d858d" stroke-width="2"/>`+
+     T(sx,288,fmt(L.S),'font-size="24" font-weight="600" fill="#15191d" style="font-variant-numeric:tabular-nums"')+T(sx,250,"SPHÈRE",'font-size="9" fill="#aeb6be" letter-spacing="1.5"');
+  // sphère forte ±3
+  const kx=cx+side*128,ky=398;
+  g+=`<circle cx="${kx}" cy="${ky}" r="25" fill="url(#alu)" stroke="#4a5158"/><circle cx="${kx}" cy="${ky}" r="20" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2"/>`+
+     `<path data-act="S" data-eye="${e}" data-d="3" d="${topHalf(kx,ky,25,true)}" fill="#fff" fill-opacity="0"/><path data-act="S" data-eye="${e}" data-d="-3" d="${topHalf(kx,ky,25,false)}" fill="#fff" fill-opacity="0"/>`+
+     T(kx,ky-4,"+3",'font-size="9" font-weight="700" fill="#2b3036"')+T(kx,ky+11,"−3",'font-size="9" font-weight="700" fill="#2b3036"');
+  // plaque du rapporteur d'axe
+  g+=`<circle cx="${ax}" cy="${ay}" r="90" fill="url(#plate)" stroke="#5b636b" stroke-width="2"/>`;
+  for(let a=0;a<360;a+=5){const big=a%15===0,[x1,y1]=pol(ax,ay,50,a),[x2,y2]=pol(ax,ay,big?62:57,a);
+    g+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#1b1f23" stroke-width="${big?1.4:.7}"/>`;
+    if(a%15===0){const [x,y]=pol(ax,ay,74,a);g+=T(x,y+3.5,a%180===0&&a?180:a%180||(a?180:0),'font-size="9.5" font-weight="600" fill="#1b1f23"');}}
+  const cn=L.C<0?"#e0332b":"#8b939b";
+  for(const k of [0,180]){const [x,y]=pol(ax,ay,47,L.A+k),[x2,y2]=pol(ax,ay,40,L.A+k-6),[x3,y3]=pol(ax,ay,40,L.A+k+6);
+    g+=`<polygon points="${x},${y} ${x2},${y2} ${x3},${y3}" fill="${cn}"/>`;}
+  // ouverture
+  let ap=`<circle cx="${ax}" cy="${ay}" r="38" fill="#121518" stroke="#0a0c0e" stroke-width="3"/>`;
+  if(aux==="OC")ap+=`<circle cx="${ax}" cy="${ay}" r="31" fill="#050607"/>`+T(ax,ay+5,"OC",'font-size="13" font-weight="700" fill="#4a5158"');
+  else if(aux==="PH")ap+=`<circle cx="${ax}" cy="${ay}" r="31" fill="#0b0d0f"/><circle cx="${ax}" cy="${ay}" r="2.6" fill="#d8eef8"/>`;
+  else ap+=`<circle cx="${ax}" cy="${ay}" r="31" fill="url(#glass)"/><ellipse cx="${ax-10}" cy="${ay-12}" rx="12" ry="6" fill="#ffffff22" transform="rotate(-30 ${ax-10} ${ay-12})"/>`+
+       (aux==="R"?T(ax,ay+5,"R",'font-size="13" font-weight="700" fill="#f0c48a"'):aux==="+.12"?T(ax,ay+5,"+.12",'font-size="11" font-weight="700" fill="#cfe3ef"'):"");
+  const jOn=S.test==="jcc"&&S.occl===e;
+  if(jOn){const f=jccFaces()[S.jcc.face-1];
+    ap+=`<circle cx="${ax}" cy="${ay}" r="34" fill="#cfe3ef22" stroke="#e9ecee" stroke-width="5"/>`;
+    for(const k of [0,180]){const [x,y]=pol(ax,ay,22,f.ax+k),[x2,y2]=pol(ax,ay,22,f.ax+90+k);
+      ap+=`<circle cx="${x}" cy="${y}" r="4.5" fill="#e0332b"/><circle cx="${x2}" cy="${y2}" r="4.5" fill="#fff" stroke="#999" stroke-width=".6"/>`;}
+    const [hx,hy]=pol(ax,ay,34,f.ax+45),[hx2,hy2]=pol(ax,ay,58,f.ax+45);
+    ap+=`<line x1="${hx}" y1="${hy}" x2="${hx2}" y2="${hy2}" stroke="#c9ced3" stroke-width="6" stroke-linecap="round"/>`;
+    g+=`<g data-flip="1">${ap}</g>`;
+  } else g+=ap;
+  // tourelle du cylindre croisé
+  const tx=ax,ty=122;
+  g+=`<g data-act="jcc" data-eye="${e}"><circle cx="${tx}" cy="${ty}" r="24" fill="url(#alu)" stroke="#4a5158"/>`+
+     (jOn?`<circle cx="${tx}" cy="${ty}" r="15" fill="#15191d"/>`:`<circle cx="${tx}" cy="${ty}" r="15" fill="url(#glass)"/><circle cx="${tx-9}" cy="${ty}" r="2.4" fill="#e0332b"/><circle cx="${tx+9}" cy="${ty}" r="2.4" fill="#e0332b"/><circle cx="${tx}" cy="${ty-9}" r="2.4" fill="#fff"/><circle cx="${tx}" cy="${ty+9}" r="2.4" fill="#fff"/>`)+`</g>`+
+     T(tx,ty+36,`croisé ±${S.jcc.p===0.5?".50":".25"}`,'font-size="8" fill="#aeb6be"');
+  // fenêtres cylindre / axe
+  g+=`<rect x="${ax-84}" y="340" width="78" height="30" rx="5" fill="#0b0d0f" stroke="#5b636b"/>`+T(ax-45,361,L.C===0?"0.00":fmt(L.C),'font-size="17" font-weight="700" fill="#ff5a4e" style="font-variant-numeric:tabular-nums"');
+  g+=`<rect x="${ax+6}" y="340" width="78" height="30" rx="5" fill="#0b0d0f" stroke="#5b636b"/>`+T(ax+45,361,Math.round(L.A)+"°",'font-size="17" font-weight="700" fill="#e9ecee" style="font-variant-numeric:tabular-nums"');
+  g+=T(ax-45,336,"CYL",'font-size="8.5" fill="#aeb6be" letter-spacing="1.5"')+T(ax+45,336,"AXE",'font-size="8.5" fill="#aeb6be" letter-spacing="1.5"');
+  // bouton concentrique : anneau = axe, centre = cylindre
+  const bx=ax,by=420;
+  g+=`<path data-act="A" data-eye="${e}" data-d="-5" data-wheel="A" data-drag="rot" data-cx="${bx}" data-cy="${by}" d="${halfRing(bx,by,50,33,true)}" fill="url(#plate)" stroke="#5b636b"/>`;
+  g+=`<path data-act="A" data-eye="${e}" data-d="5" data-wheel="A" data-drag="rot" data-cx="${bx}" data-cy="${by}" d="${halfRing(bx,by,50,33,false)}" fill="url(#plate)" stroke="#5b636b"/>`;
+  g+=`<g transform="rotate(${(-rot("A"+e)).toFixed(1)} ${bx} ${by})" pointer-events="none">`;
+  for(let a=0;a<360;a+=10){const [x1,y1]=pol(bx,by,44,a),[x2,y2]=pol(bx,by,49,a);g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1b1f23" stroke-width=".8"/>`;}
+  g+=`<circle cx="${bx}" cy="${by-41}" r="3.2" fill="#e0332b"/></g>`;
+  g+=`<path data-act="C" data-eye="${e}" data-d="-0.25" data-wheel="C" data-drag="rot" data-cx="${bx}" data-cy="${by}" d="${halfDisc(bx,by,31,true)}" fill="url(#alu)" stroke="#4a5158"/>`;
+  g+=`<path data-act="C" data-eye="${e}" data-d="0.25" data-wheel="C" data-drag="rot" data-cx="${bx}" data-cy="${by}" d="${halfDisc(bx,by,31,false)}" fill="url(#alu)" stroke="#4a5158"/>`;
+  g+=`<g transform="rotate(${(-rot("C"+e)).toFixed(1)} ${bx} ${by})" pointer-events="none"><circle cx="${bx}" cy="${by}" r="26" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2"/><line x1="${bx}" y1="${by-28}" x2="${bx}" y2="${by-18}" stroke="#2b3036" stroke-width="3" stroke-linecap="round"/></g>`;
+  g+=T(bx,by+4,"CYL",'font-size="9" font-weight="700" fill="#2b3036"')+T(bx,by+16,"− | +",'font-size="8" fill="#2b3036"')+T(bx-60,by+4,"AXE",'font-size="8.5" fill="#aeb6be"')+T(bx+60,by+4,"",'');
+  // disque auxiliaire
+  const dx=cx+side*95,dy=98,sel=AUX.indexOf(aux),stp=360/AUX.length;
+  g+=`<circle cx="${dx}" cy="${dy+3}" r="71" fill="#000" opacity=".35" filter="url(#soft)"/>`;
+  g+=`<circle cx="${dx}" cy="${dy}" r="70" fill="url(#plate)" stroke="#5b636b" stroke-width="2"/><circle cx="${dx}" cy="${dy}" r="64" fill="none" stroke="#9aa1a8" stroke-width=".8"/>`;
+  AUX.forEach((v,i)=>{const a=90-(i-sel)*stp,[x,y]=pol(dx,dy,52,a),ok=AUX_OK.includes(v);
+    g+=`<g data-auxset="${e}|${v}"><circle cx="${x}" cy="${y}" r="11" fill="${i===sel?col:"#fff"}" fill-opacity="${i===sel?.3:0}"/>${T(x,y+3,v,`font-size="${v.length>3?7.5:v.length>2?8.5:10}" font-weight="700" fill="${ok?"#1b1f23":"#6f777f"}"`)}</g>`;});
+  g+=`<g data-aux="${e}"><circle cx="${dx}" cy="${dy}" r="30" fill="url(#alu)" stroke="#4a5158"/><circle cx="${dx}" cy="${dy}" r="25" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2" transform="rotate(${-sel*stp} ${dx} ${dy})"/><circle cx="${dx}" cy="${dy}" r="9" fill="url(#plate)" stroke="#7d858d"/></g>`;
+  g+=`<polygon points="${dx},${dy-72} ${dx-6},${dy-82} ${dx+6},${dy-82}" fill="#111519"/>`;
+  g+=T(dx+side*-84,dy-46,e,`font-size="15" font-weight="800" fill="${col}"`);
+  // vis
+  for(const [vx,vy] of [[cx-120,150],[cx+120,150],[cx-150,330],[cx+150,330]])
+    g+=`<circle cx="${vx}" cy="${vy}" r="5" fill="url(#alu)" stroke="#2b3036"/><line x1="${vx-3.5}" y1="${vy-1.5}" x2="${vx+3.5}" y2="${vy+1.5}" stroke="#4a5158" stroke-width="1.2"/>`;
+  // prisme rotatif rangé
+  const rx=ax-side*58,ry=118;
+  g+=`<line x1="${rx}" y1="${ry}" x2="${ax}" y2="${ay-90}" stroke="#7d858d" stroke-width="5" stroke-linecap="round"/>`;
+  g+=`<circle cx="${rx}" cy="${ry}" r="20" fill="url(#alu)" stroke="#4a5158"/><circle cx="${rx}" cy="${ry}" r="13" fill="url(#plate)" stroke="#7d858d"/>`;
+  for(let k=0;k<360;k+=30){const [x1,y1]=pol(rx,ry,9,k),[x2,y2]=pol(rx,ry,12,k);g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1b1f23" stroke-width=".6"/>`;}
+  g+=T(rx,ry+31,"prisme",'font-size="8" fill="#aeb6be"');
+  return g;
+}
+function drawPhoropter(){
+  const near=S.dist==="near";
+  let g=`<defs>
+   <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5159"/><stop offset=".55" stop-color="#363c43"/><stop offset="1" stop-color="#262b30"/></linearGradient>
+   <linearGradient id="wheelG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9bfc5"/><stop offset="1" stop-color="#7f868d"/></linearGradient>
+   <radialGradient id="plate" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f5f7f8"/><stop offset="1" stop-color="#cfd4d8"/></radialGradient>
+   <radialGradient id="alu" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#e6e9ec"/><stop offset=".6" stop-color="#b4bac0"/><stop offset="1" stop-color="#8e959c"/></radialGradient>
+   <radialGradient id="glass" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#5b7d93"/><stop offset=".5" stop-color="#1f3443"/><stop offset="1" stop-color="#0c1820"/></radialGradient>
+   <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+   <linearGradient id="rodG" x1="0" x2="1"><stop offset="0" stop-color="#8e959c"/><stop offset=".5" stop-color="#e6e9ec"/><stop offset="1" stop-color="#8e959c"/></linearGradient>
+   <linearGradient id="bridgeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3439"/><stop offset="1" stop-color="#1c2024"/></linearGradient></defs>`;
+  // bras de suspension et barre
+  g+=`<rect x="584" y="0" width="32" height="40" fill="#8e959c"/><rect x="250" y="34" width="700" height="22" rx="11" fill="#2b3036" stroke="#111519"/>`;
+  g+=wheel("OD",330,-1)+wheel("OG",870,1);
+  // tige de vision de près (abaissée en VP)
+  if(near)g+=`<rect x="593" y="300" width="14" height="150" fill="url(#rodG)" stroke="#4a5158"/><rect x="560" y="440" width="80" height="34" rx="3" fill="#f4f6f7" stroke="#7d858d"/>`+T(600,455,"carte VP",'font-size="9" fill="#1b1f23"')+T(600,467,"40 cm",'font-size="8" fill="#5b636b"');
+  else g+=`<rect x="593" y="10" width="14" height="40" fill="url(#rodG)" stroke="#4a5158" opacity=".9"/>`;
+  // leviers de convergence
+  for(const [lx,ang] of [[470,near?-18:0],[730,near?18:0]])g+=`<g transform="rotate(${ang} ${lx} 45)"><rect x="${lx-5}" y="8" width="10" height="40" rx="5" fill="url(#alu)" stroke="#4a5158"/><circle cx="${lx}" cy="10" r="8" fill="#2b3036"/></g>`;
+  // pont central
+  g+=`<path d="M505,52 L695,52 L672,300 Q600,330 528,300 Z" fill="url(#bridgeG)" stroke="#111519" stroke-width="2"/>`;
+  g+=`<rect x="548" y="74" width="104" height="34" rx="4" fill="#f4f6f7" stroke="#5b636b"/>`;
+  for(let v=56;v<=72;v++){const x=556+(v-56)*5.5;g+=`<line x1="${x}" y1="${v%4?96:92}" x2="${x}" y2="104" stroke="#1b1f23" stroke-width="${v%4?.6:1}"/>`;if(v%4===0)g+=T(x,89,v,'font-size="8" fill="#1b1f23"');}
+  g+=`<polygon points="${556+8*5.5},98 ${552+8*5.5},106 ${560+8*5.5},106" fill="#e0332b"/>`+T(600,124,"DP 64 mm",'font-size="10" fill="#aeb6be"');
+  g+=`<rect x="574" y="134" width="52" height="16" rx="8" fill="#c8f07a" stroke="#5b636b"/><ellipse cx="600" cy="142" rx="7" ry="5" fill="#effcd2" stroke="#7d9a3a" stroke-width=".8"/>`;
+  g+=`<circle cx="600" cy="208" r="40" fill="url(#alu)" stroke="#4a5158"/><circle cx="600" cy="208" r="30" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2"/>`+T(600,212,"appui",'font-size="9" fill="#2b3036"');
+  g+=readout(600,280,96,"ADDITION",fmt(S.add),"#e0b85f");
+  g+=`<g data-act="add" data-d="-0.25"><circle cx="566" cy="330" r="15" fill="url(#alu)" stroke="#4a5158"/>${T(566,335,"−",'font-size="16" font-weight="700" fill="#2b3036"')}</g>`;
+  g+=`<g data-act="add" data-d="0.25"><circle cx="634" cy="330" r="15" fill="url(#alu)" stroke="#4a5158"/>${T(634,335,"+",'font-size="16" font-weight="700" fill="#2b3036"')}</g>`;
+  g+=T(600,near?366:372,near?"convergence · VP":"vision de loin",`font-size="11" fill="${near?"#e0b85f":"#8fa3b5"}"`);
+  g+=housing("OD",330,-1)+housing("OG",870,1);
+  g+=`<text x="16" y="22" font-size="10.5" fill="#5d6975">Vue examinateur · tourner les boutons (glisser), cliquer ou molette de souris</text><text x="16" y="38" font-size="10.5" fill="#5d6975">Molette de sphère : glisser vers le haut / bas · tourelle ±.25 = cylindre croisé</text>`;
+  const mob=window.innerWidth<760,me=S.occl==="OG"?"OG":"OD";
+  $("#ph").setAttribute("viewBox",mob?(me==="OD"?"58 30 478 450":"664 30 478 450"):"0 0 1200 480");
+  if(mob)g=g.replace(/<text x="16" y="(22|38)"[^]*?<\/text>/g,"");
+  $("#ph").innerHTML=g;
+}
+$("#ph").addEventListener("wheel",ev=>{const t=ev.target.closest("[data-wheel]");if(!t)return;ev.preventDefault();
+  const k=t.dataset.wheel,e=t.dataset.eye,sg=ev.deltaY<0?1:-1;
+  change(()=>step(k,e,sg*(k==="A"?(ev.shiftKey?5:1):0.25)));
+},{passive:false});
+/* --- rotation des boutons au glisser (souris et tactile) --- */
+let drag=null,suppress=false;
+function svgPt(ev){const svg=$("#ph"),pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+window.addEventListener("pointerdown",()=>{suppress=false;},true);
+$("#ph").addEventListener("pointerdown",ev=>{const t=ev.target.closest("[data-drag]");if(!t)return;const d=t.dataset,p=svgPt(ev);
+  drag={act:d.wheel,e:d.eye,mode:d.drag,cx:+d.cx,cy:+d.cy,lastY:p.y,a0:Math.atan2(-(p.y-d.cy),p.x-d.cx)/DEG,acc:0,moved:0};
+  ev.preventDefault();
+});
+window.addEventListener("pointermove",ev=>{
+  if(!drag)return;const p=svgPt(ev);
+  if(drag.mode==="lin"){const dy=drag.lastY-p.y;drag.lastY=p.y;drag.moved+=Math.abs(dy);drag.acc+=dy;
+    const n=Math.trunc(drag.acc/9);if(n){drag.acc-=n*9;change(()=>step("S",drag.e,n*0.25));}}
+  else{const a=Math.atan2(-(p.y-drag.cy),p.x-drag.cx)/DEG;let da=a-drag.a0;da=((da+540)%360)-180;drag.a0=a;drag.moved+=Math.abs(da);drag.acc+=da;
+    const q=drag.act==="A"?3:18;const n=Math.trunc(drag.acc/q);
+    if(n){drag.acc-=n*q;change(()=>step(drag.act,drag.e,drag.act==="A"?n:-n*0.25));}}
+});
+const endDrag=()=>{if(drag&&drag.moved>4)suppress=true;drag=null;};
+window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
+window.addEventListener("resize",()=>drawPhoropter());
+
+buildEyes();newPatient();render();
+</script>
+</body>
+</html>
