@@ -6,13 +6,13 @@
 <title>Réfracto — salle d'examen</title>
 <meta name="claude:search" content="Version « salle d'examen » : écran de projection, télécommande, fiche patient sur porte-bloc. Simulateur d'entraînement à la réfraction subjective pour opticiens et optométristes. On règle sphère, cylindre, axe et addition sur un réfracteur virtuel face à un patient simulé, et on fait des tests : échelle d'acuité, rouge/vert, cadran astigmate, cylindre croisé. L'écran montre les tests floutés selon l'erreur résiduelle, sur un panneau sombre type instrument.">
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE  calme, clinique, un peu théâtral
    IDEA   la salle d'examen : écran de projection au fond, télécommande du projecteur, fiche patient sur porte-bloc
    PICTURE le réfracteur gris clair au premier plan, l'écran éclairé derrière
    COLOUR pièce sombre bleu nuit, lumière chaude de projecteur, réfracteur gris perle, accent cuivre
-   TYPE   Archivo (interface) + Caveat (écriture de la fiche) */
+   TYPE   Archivo */
 :root{--room:#0d1117;--room2:#161c24;--ink:#e9edf1;--muted:#8a96a3;--copper:#d9894a;--remote:#1b1e22;--key:#2a2e34;--od:#e4704b;--og:#4d9de0;--paper:#fbfbf7;--pink:#1d2a36;--ok:#1d8a52;--warn:#a86b00;--bad:#c0392b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -61,10 +61,21 @@ button{font:inherit;cursor:pointer;user-select:none}
 /* fiche sur porte-bloc */
 .fiche{align-self:start;position:relative;z-index:0;background:linear-gradient(#7a5a3c,#5e432c);border-radius:14px;padding:40px 12px 12px;box-shadow:0 20px 40px #0008}
 .fiche .clip{position:absolute;top:4px;left:50%;width:120px;height:34px;margin-left:-60px;border-radius:8px;background:linear-gradient(#e3e6e9,#9aa1a8);box-shadow:0 3px 6px #0006}
-.paper{background:var(--paper) repeating-linear-gradient(transparent 0 25px,#dbe6f2 25px 26px);color:#1d2630;border-radius:4px;padding:14px 14px 16px;box-shadow:0 2px 6px #0004}
+.paper{background:var(--paper);color:#1d2630;border-radius:4px;padding:14px 14px 16px;box-shadow:0 2px 6px #0004}
 .paper h2{font:700 12px Archivo,sans-serif;letter-spacing:1px;color:#5c6875;margin:14px 0 6px}
 .paper h2:first-child{margin-top:0}
-.paper .hand{font-family:Caveat,cursive;font-size:21px;line-height:1.15;color:#1f3f8a}
+.pat{margin:10px 0 4px}
+.who2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.who2 .age{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.who2 .prof{font-size:13px;font-weight:600;color:#5c6875;background:#eef2f6;border-radius:999px;padding:2px 10px}
+.plainte{margin:6px 0 10px;font-size:13.5px;color:#3b4651;font-style:italic;line-height:1.4}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 8px}
+.facts dt{color:#5c6875;font-size:12px;font-weight:700;letter-spacing:.6px;align-self:center}
+.facts dd{margin:0;font-size:15px}.facts small{color:#5c6875;font-size:12.5px}
+.mes{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.mes th{font-size:11px;letter-spacing:.6px;color:#5c6875;font-weight:700;text-align:left;padding:4px 6px;border-bottom:1px solid #dfe5eb}
+.mes td{padding:6px;border-bottom:1px solid #eef2f6;white-space:nowrap}
+.mes td.od{color:var(--od);font-weight:800}.mes td.og{color:var(--og);font-weight:800}
 .paper .pat div{margin:3px 0}
 .paper .muted{color:#5c6875;font-size:12.5px}
 .paper select,.paper button{font:inherit;border-radius:8px;border:1px solid #c9d2db;background:#fff;color:#1d2630;padding:8px 10px;min-height:40px}
@@ -90,6 +101,7 @@ th{color:#5c6875;font-weight:500}
 @media(min-width:761px){
   .app{height:100vh;min-height:0;grid-template-columns:var(--rw,230px) minmax(0,1fr) var(--fw,330px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"remote stage fiche" "remote phoro fiche";padding:14px;gap:14px}
   .remote,.fiche{align-self:stretch;overflow:auto}
+  .fiche{display:flex;flex-direction:column}.fiche .paper{flex:1}
   .screen{max-height:34vh}
   .phoro{width:100%;height:100%;aspect-ratio:auto;max-width:none;min-height:0}
   .phoro.single{width:auto;height:100%;aspect-ratio:478/450}
@@ -182,7 +194,7 @@ th{color:#5c6875;font-weight:500}
         </select>
         <button class="primary" id="newPat">Nouveau patient</button>
       </div>
-      <div class="pat hand" id="pat"></div>
+      <div class="pat" id="pat"></div>
       <div class="rowb">
         <button id="loadAuto">Charger l'autoréf.</button>
         <button id="reset">Remettre à zéro</button>
@@ -468,11 +480,15 @@ function updatePanel(){
   const z={S:0,C:0,A:180};
   const sc0=e=>{const v=va(optics(residual(e,{lens:z,near:false})));return v<0.1?"&lt;0.1":v.toFixed(1);};
   $("#pat").innerHTML=`
-    <div><b>${P.age} ans</b> · ${P.shown?PROFILES[P.prof]:"profil inconnu"}</div>
-    <div class="muted">Plainte : ${COMPLAINTS[P.prof]}</div>
-    <div>DP (pupillomètre) : <b>${P.pd} mm</b> de loin · ${(P.pd-3.5).toFixed(1)} mm de près</div>
-    <div>AV loin sans correction : <span style="color:var(--od)">OD ${sc0("OD")}</span> · <span style="color:var(--og)">OG ${sc0("OG")}</span></div>
-    <div>Autoréf. : <span style="color:var(--od)">OD ${fmtL(P.auto.OD)}</span><br><span style="margin-left:66px;color:var(--og)">OG ${fmtL(P.auto.OG)}</span></div>`;
+    <div class="who2"><span class="age">${P.age} ans</span><span class="prof">${P.shown?PROFILES[P.prof]:"Profil inconnu"}</span></div>
+    <p class="plainte">« ${COMPLAINTS[P.prof]} »</p>
+    <dl class="facts">
+      <dt>DP</dt><dd><b>${P.pd} mm</b> <small>· près ${(P.pd-3.5).toFixed(1)}</small></dd>
+    </dl>
+    <table class="mes"><thead><tr><th></th><th>AV sc</th><th>Autoréfraction</th></tr></thead><tbody>
+      <tr><td class="od">OD</td><td>${sc0("OD")}</td><td>${fmtL(P.auto.OD)}</td></tr>
+      <tr><td class="og">OG</td><td>${sc0("OG")}</td><td>${fmtL(P.auto.OG)}</td></tr>
+    </tbody></table>`;
 }
 
 /* --- interactions --- */
