@@ -531,11 +531,12 @@ function housing(e,cx,side){
   g+=T(bx,by+4,"CYL",'font-size="9" font-weight="700" fill="#2b3036"')+T(bx,by+16,"− | +",'font-size="8" fill="#2b3036"')+T(bx-60,by+4,"AXE",'font-size="8.5" fill="#aeb6be"')+T(bx+60,by+4,"",'');
   // disque auxiliaire
   const dx=cx+side*95,dy=98,sel=AUX.indexOf(aux),stp=360/AUX.length;
+  const off=S.auxPrev&&S.auxPrev.e===e?S.auxPrev.off:0,n13=AUX.length,hi=((sel+Math.round(off/stp))%n13+n13)%n13;
   g+=`<circle cx="${dx}" cy="${dy+3}" r="71" fill="#000" opacity=".35" filter="url(#soft)"/>`;
   g+=`<circle data-drag="rot" data-wheel="X" data-eye="${e}" data-cx="${dx}" data-cy="${dy}" cx="${dx}" cy="${dy}" r="70" fill="url(#plate)" stroke="#5b636b" stroke-width="2" style="cursor:grab"/><circle cx="${dx}" cy="${dy}" r="64" fill="none" stroke="#9aa1a8" stroke-width=".8"/>`;
-  AUX.forEach((v,i)=>{const a=90-(i-sel)*stp,[x,y]=pol(dx,dy,52,a),ok=AUX_OK.includes(v);
-    g+=`<g data-auxset="${e}|${v}" data-drag="rot" data-wheel="X" data-eye="${e}" data-cx="${dx}" data-cy="${dy}"><circle cx="${x}" cy="${y}" r="11" fill="${i===sel?col:"#fff"}" fill-opacity="${i===sel?.3:0}"/>${T(x,y+3,v,`font-size="${v.length>3?7.5:v.length>2?8.5:10}" font-weight="700" fill="${ok?"#1b1f23":"#6f777f"}"`)}</g>`;});
-  g+=`<g data-aux="${e}" data-drag="rot" data-wheel="X" data-eye="${e}" data-cx="${dx}" data-cy="${dy}"><circle cx="${dx}" cy="${dy}" r="30" fill="url(#alu)" stroke="#4a5158"/><circle cx="${dx}" cy="${dy}" r="25" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2" transform="rotate(${-sel*stp} ${dx} ${dy})"/><circle cx="${dx}" cy="${dy}" r="9" fill="url(#plate)" stroke="#7d858d"/></g>`;
+  AUX.forEach((v,i)=>{const a=90-(i-sel)*stp+off,[x,y]=pol(dx,dy,52,a),ok=AUX_OK.includes(v),on=i===(off?hi:sel);
+    g+=`<g data-auxset="${e}|${v}" data-drag="rot" data-wheel="X" data-eye="${e}" data-cx="${dx}" data-cy="${dy}"><circle cx="${x}" cy="${y}" r="11" fill="${on?col:"#fff"}" fill-opacity="${on?(off?.15:.3):0}"/>${T(x,y+3,v,`font-size="${v.length>3?7.5:v.length>2?8.5:10}" font-weight="700" fill="${ok?"#1b1f23":"#6f777f"}"`)}</g>`;});
+  g+=`<g data-aux="${e}" data-drag="rot" data-wheel="X" data-eye="${e}" data-cx="${dx}" data-cy="${dy}"><circle cx="${dx}" cy="${dy}" r="30" fill="url(#alu)" stroke="#4a5158"/><circle cx="${dx}" cy="${dy}" r="25" fill="none" stroke="#7d858d" stroke-width="3" stroke-dasharray="1.5 2.2" transform="rotate(${-sel*stp-off} ${dx} ${dy})"/><circle cx="${dx}" cy="${dy}" r="9" fill="url(#plate)" stroke="#7d858d"/></g>`;
   g+=`<polygon points="${dx},${dy-72} ${dx-6},${dy-82} ${dx+6},${dy-82}" fill="#111519"/>`;
   g+=T(dx+side*-84,dy-46,e,`font-size="15" font-weight="800" fill="${col}"`);
   // vis
@@ -603,10 +604,15 @@ window.addEventListener("pointermove",ev=>{
   if(drag.mode==="lin"){const dy=drag.lastY-p.y;drag.lastY=p.y;drag.moved+=Math.abs(dy);drag.acc+=dy;
     const n=Math.trunc(drag.acc/9);if(n){drag.acc-=n*9;change(()=>step("S",drag.e,n*0.25));}}
   else{const a=Math.atan2(-(p.y-drag.cy),p.x-drag.cx)/DEG;let da=a-drag.a0;da=((da+540)%360)-180;drag.a0=a;drag.moved+=Math.abs(da);drag.acc+=da;
+    if(drag.act==="X"){if(drag.moved>4){S.auxPrev={e:drag.e,off:drag.acc};drawPhoropter();}return;}
     const q=drag.act==="A"?3:drag.act==="X"?360/AUX.length:18;const n=Math.trunc(drag.acc/q);
     if(n){drag.acc-=n*q;change(()=>step(drag.act,drag.e,drag.act==="C"?-n*0.25:n));}}
 });
-const endDrag=()=>{if(drag&&drag.moved>4)suppress=true;drag=null;};
+const endDrag=()=>{
+  if(drag&&drag.moved>4)suppress=true;
+  if(drag&&drag.act==="X"&&S.auxPrev){const n=Math.round(drag.acc/(360/AUX.length)),e=drag.e;S.auxPrev=null;
+    if(n)change(()=>step("X",e,n));else drawPhoropter();}   // la lentille n'est choisie qu'au relâchement
+  drag=null;};
 window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 window.addEventListener("resize",()=>drawPhoropter());
 
