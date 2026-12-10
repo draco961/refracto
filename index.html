@@ -23,22 +23,26 @@ button{font:inherit;cursor:pointer;user-select:none}
 .remote{grid-area:remote}.side{grid-area:side;display:flex;flex-direction:column;gap:14px;min-height:0}
 .side>.stage{flex:none}.side .wall{padding-top:0}.side .screen{transform:none}
 .hide{display:none!important}
-/* télécommande (barre horizontale) */
-.remote{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;background:linear-gradient(170deg,#2a2f36,#15181c 75%);border-radius:22px;padding:10px 14px 12px;box-shadow:0 14px 30px #0008,inset 0 1px 0 #ffffff22,inset 0 -2px 0 #0006;border:1px solid #0b0c0e}
-.remote .brand{display:flex;flex-direction:column;align-self:center;font-weight:800;font-size:16px;letter-spacing:.3px;margin-right:4px}
-.remote .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#6ee07a;box-shadow:0 0 8px #6ee07a;margin-right:7px;vertical-align:1px}
-.remote .sub{color:var(--muted);font-size:11px;font-weight:500}
-.remote .cap{color:#7c8794;font-size:10.5px;letter-spacing:.8px;margin:0 2px 5px}
-.keys{display:flex;gap:6px}
-.remote button{position:relative;color:#dfe4e9;background:linear-gradient(#353a41,#24282d);border:1px solid #0c0d0f;border-radius:11px;padding:8px 11px;min-height:40px;font-size:12.5px;font-weight:600;white-space:nowrap;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #08090a}
-.remote button:active{transform:translateY(1px)}
-.remote button.on{color:#fff;background:linear-gradient(#4a3a2c,#2c241d);border-color:#6b4a2c}
-.remote button.on::after{content:"";position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--copper);box-shadow:0 0 6px var(--copper)}
-.remote button:focus-visible{outline:2px solid var(--copper);outline-offset:2px}
-.remote .hidebtn{align-self:center}
-#jccBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-basis:100%;padding-top:10px;border-top:1px solid #ffffff14}
-#jccBar .lbl{color:#7c8794;font-size:10.5px;letter-spacing:.8px;margin-right:4px}
-#jccInfo{color:var(--muted);font-size:12px;margin-left:6px}
+/* barre de commandes */
+.remote{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;background:#fff;border:1px solid #d6dde3;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px #16202a12;color:#16202a}
+.remote .brand{font-weight:800;font-size:16px;letter-spacing:.2px;display:flex;align-items:center;gap:8px;margin-right:4px}
+.remote .brand i{width:9px;height:9px;border-radius:50%;background:#0b6e8a}
+.grp{display:flex;align-items:center;gap:8px}
+.grp.end{margin-left:auto}
+.cap{font-size:11.5px;font-weight:700;color:#6a7784;letter-spacing:.3px}
+.seg{display:inline-flex;background:#eef2f5;border-radius:10px;padding:3px;gap:2px}
+.seg button{font:600 13px Archivo,sans-serif;color:#33414d;background:transparent;border:0;border-radius:8px;padding:7px 12px;min-height:34px;white-space:nowrap}
+.seg button:hover{background:#e1e8ed}
+.seg button.on{background:#0b6e8a;color:#fff;box-shadow:0 1px 2px #0b6e8a55}
+.remote .plain{font:600 13px Archivo,sans-serif;color:#22303c;background:#fff;border:1px solid #d6dde3;border-radius:10px;padding:7px 12px;min-height:40px;white-space:nowrap}
+.remote .plain:hover{background:#f3f6f8}
+.remote .plain.strong{background:#0b6e8a;border-color:#0b6e8a;color:#fff}
+.remote button:focus-visible{outline:2px solid #0b6e8a;outline-offset:2px}
+#jccBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex-basis:100%;padding-top:8px;border-top:1px solid #e6ebef}
+#jccBar.hide{display:none}
+#jccBar .lbl{font-size:11.5px;font-weight:700;color:#6a7784}
+#jccBar #jOri{font:600 13px Archivo,sans-serif;background:#fff;border:1px solid #d6dde3;border-radius:10px;padding:7px 12px;color:#22303c}
+#jccInfo{color:#6a7784;font-size:12.5px}
 /* scène */
 .stage{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0}
 .wall{width:100%;display:flex;justify-content:center;perspective:1400px;padding-top:6px}
@@ -49,7 +53,7 @@ button{font:inherit;cursor:pointer;user-select:none}
 .speech::before{content:"";position:absolute;left:16px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#f1c7a8 0 30%,transparent 31%),radial-gradient(circle at 50% 110%,#5d7a96 0 45%,transparent 46%),#dfe7ee}
 .speech::after{content:"";position:absolute;left:-10px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
 .speech .who{font-size:11px;color:#6a7784;letter-spacing:.6px}
-.speech .say{font-size:17px;font-weight:600;line-height:1.35}
+.speech .say{font-size:18px;font-weight:600;line-height:1.35}
 .speech .react{color:#a35a1c;font-size:13.5px;min-height:18px}
 .phoro{grid-area:phoro;justify-self:center;width:100%;max-width:1500px;aspect-ratio:1120/480}
 .phoro.single{width:auto;height:min(80vh,760px);aspect-ratio:478/450}
@@ -99,22 +103,20 @@ td,th{padding:4px 3px;border-bottom:1px solid #e1e7ed;text-align:left}
 th{color:#5c6875;font-weight:500}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 @media(min-width:761px){
-  .app{height:100vh;min-height:0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:var(--top,clamp(170px,26vh,250px)) minmax(0,1fr);grid-template-areas:"screen speech remote" "phoro phoro phoro";padding:12px 14px;gap:12px 14px}
+  .app{height:100vh;min-height:0;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto var(--top,clamp(150px,24vh,230px)) minmax(0,1fr);grid-template-areas:"remote remote" "screen speech" "phoro phoro";padding:12px 14px;gap:12px 16px}
   .side,.stage{display:contents}
   .wall{grid-area:screen;height:100%;padding:0;display:block;perspective:none}
   .screen{height:100%;width:auto;aspect-ratio:4/3;transform:none;cursor:zoom-in}
   .screen::before{display:none}
-  .speech{grid-area:speech;align-self:center;max-width:560px;justify-self:start}
-  .remote{grid-area:remote;align-self:stretch;overflow:auto;width:min(560px,42vw);align-content:center}
+  .speech{grid-area:speech;align-self:center;justify-self:start;width:auto;max-width:min(760px,100%);min-width:280px}
+  .remote{grid-area:remote}
   .phoro{width:100%;height:100%;aspect-ratio:auto;max-width:none;min-height:0}
   .phoro.single{width:auto;height:100%;aspect-ratio:478/450}
-  body.no-remote .remote{display:none}
-  body.no-remote .app{grid-template-areas:"screen speech speech" "phoro phoro phoro"}
   /* fiche patient : tiroir à droite */
   .fiche{position:fixed;top:12px;right:12px;bottom:12px;width:min(380px,92vw);z-index:20;overflow:auto;display:flex;flex-direction:column;transition:transform .25s ease,visibility .25s}
   .fiche .paper{flex:1}
   body.no-fiche .fiche{transform:translateX(calc(100% + 24px));visibility:hidden}
-  body.no-remote .edge.l,body.no-fiche .edge.r{display:flex}
+  body.no-fiche .edge.r{display:flex}
   /* écran agrandi */
   body.bigscreen .screen{position:fixed;z-index:40;left:50%;top:50%;height:min(84vh,70vw);transform:translate(-50%,-50%);cursor:zoom-out;box-shadow:0 0 0 12px #22272e,0 0 0 100vmax #000b}
 }
@@ -126,29 +128,21 @@ th{color:#5c6875;font-weight:500}
 @media(max-width:760px){
   .app{display:flex;flex-direction:column;padding:10px;gap:12px}
   .side{display:contents}
-  .stage{order:0}.phoro{order:1}.remote{order:2;border-radius:24px}.fiche{order:3}
+  .remote{order:0}.stage{order:1}.phoro{order:2}.fiche{order:3}
+  .grp.end{margin-left:0}
   .speech::after{left:40px;top:auto;bottom:-10px;margin-top:0;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
-  .remote .keys{flex-wrap:wrap}
   .screen{transform:none;max-height:none}
   .phoro,.phoro.single{width:100%;height:auto;aspect-ratio:478/450}
 }
 
 /* ===== Thèmes ===== */
-.themepick{position:fixed;left:14px;bottom:14px;z-index:30;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:#fff;color:#16202a;font:600 13px Archivo,sans-serif;box-shadow:0 6px 20px #0004;border:1px solid #d6dde3}
+.themepick-unused{position:fixed;left:14px;bottom:14px;z-index:30;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:#fff;color:#16202a;font:600 13px Archivo,sans-serif;box-shadow:0 6px 20px #0004;border:1px solid #d6dde3}
 .themepick select{font:600 13px Archivo,sans-serif;border:1px solid #d6dde3;border-radius:999px;padding:8px 12px;background:#f3f6f8;color:#16202a;min-height:36px}
 body{--b1:#eef0f2;--b2:#d3d7db;--b3:#a9afb5;--br1:#dfe2e5;--br2:#aeb4ba;--w1:#b9bfc5;--w2:#7f868d;--bstroke:#6b737b;--lab:#4a535c;--lab2:#cfd6dc;--bar:#c9ced3}
 /* Clair cabinet */
 body[data-theme=cabinet]{--od:#c8512c;--og:#1f6fb2;--b1:#fbfcfc;--b2:#e3e7ea;--b3:#c3c9ce;--br1:#f1f3f5;--br2:#cfd5da;--w1:#d4d9dd;--w2:#9aa2a9;--bstroke:#9aa2a9;--lab:#46515b;--lab2:#46515b;--bar:#dde2e6;
   color:#16202a;background:linear-gradient(#f4f6f8,#e6ebef) fixed}
-body[data-theme=cabinet] .remote{background:#fff;border:1px solid #d6dde3;box-shadow:0 6px 20px #16202a14}
-body[data-theme=cabinet] .remote .brand{color:#16202a}body[data-theme=cabinet] .remote .brand i{background:#0b6e8a;box-shadow:none}
-body[data-theme=cabinet] .remote .sub,body[data-theme=cabinet] .remote .cap,body[data-theme=cabinet] #jccBar .lbl,body[data-theme=cabinet] #jccInfo{color:#6a7784}
-body[data-theme=cabinet] .remote button{color:#22303c;background:#f1f4f6;border:1px solid #d6dde3;box-shadow:none}
-body[data-theme=cabinet] .remote button:hover{background:#e7ecf0}
-body[data-theme=cabinet] .remote button.on{color:#fff;background:#0b6e8a;border-color:#0b6e8a}
-body[data-theme=cabinet] .remote button.on::after{display:none}
-body[data-theme=cabinet] #jccBar{border-top-color:#e3e8ec}
-body[data-theme=cabinet] .screen{box-shadow:0 0 0 8px #fff,0 0 0 9px #d6dde3,0 10px 30px #16202a1f}
+body[data-theme=cabinet] .screen{border-radius:12px;box-shadow:0 0 0 1px #d6dde3,0 6px 20px #16202a1a}
 body[data-theme=cabinet] .speech{border:1px solid #d6dde3;box-shadow:0 6px 20px #16202a14}
 body[data-theme=cabinet] .speech::after{border-right-color:#fff}
 body[data-theme=cabinet] .fiche{background:#fff;border:1px solid #d6dde3;box-shadow:0 10px 40px #16202a26;padding:14px}
@@ -157,87 +151,26 @@ body[data-theme=cabinet] .paper{box-shadow:none;background:#fff;padding:4px}
 body[data-theme=cabinet] .paper button.primary{background:#0b6e8a;border-color:#0b6e8a}
 body[data-theme=cabinet] .edge{color:#16202a;background:#fff;border:1px solid #d6dde3}
 body[data-theme=cabinet] .phoro svg{filter:drop-shadow(0 18px 24px #16202a33)}
-/* Sombre neutre */
-body[data-theme=sombre]{--od:#f08a5d;--og:#5aa9f0;--b1:#555b63;--b2:#3d4249;--b3:#2b2f34;--br1:#4a4f56;--br2:#2f3338;--w1:#6b7178;--w2:#43484e;--bstroke:#1b1d20;--lab:#c3cad1;--lab2:#9aa3ac;--bar:#3a3f45;
-  color:#e6e9ec;background:#1e2125 fixed}
-body[data-theme=sombre] .remote{background:#26292e;border:1px solid #33373d;border-radius:14px;box-shadow:none}
-body[data-theme=sombre] .remote .brand i{background:#3b82f6;box-shadow:none}
-body[data-theme=sombre] .remote button{background:#30343a;border:1px solid #3a3f46;box-shadow:none;border-radius:8px}
-body[data-theme=sombre] .remote button.on{background:#3b82f6;border-color:#3b82f6;color:#fff}
-body[data-theme=sombre] .remote button.on::after{display:none}
-body[data-theme=sombre] .screen{box-shadow:0 0 0 6px #111315}
-body[data-theme=sombre] .speech{background:#2b2f35;color:#e6e9ec;box-shadow:none;border:1px solid #3a3f46}
-body[data-theme=sombre] .speech::after{border-right-color:#2b2f35}
-body[data-theme=sombre] .speech .who{color:#9aa3ac}body[data-theme=sombre] .speech .react{color:#f0b35d}
-body[data-theme=sombre] .fiche{background:#26292e;border:1px solid #33373d;padding:14px}
-body[data-theme=sombre] .fiche .clip{display:none}
-body[data-theme=sombre] .paper button.primary{background:#3b82f6;border-color:#3b82f6}
-body[data-theme=sombre] .edge{background:#26292e;border-color:#3a3f46}
-/* Minimal noir et blanc */
-body[data-theme=minimal]{--od:#111;--og:#111;--b1:#ffffff;--b2:#f3f3f3;--b3:#dcdcdc;--br1:#fafafa;--br2:#e2e2e2;--w1:#e6e6e6;--w2:#b5b5b5;--bstroke:#111;--lab:#111;--lab2:#111;--bar:#f0f0f0;
-  color:#111;background:#fff fixed}
-body[data-theme=minimal] .remote{background:#fff;border:1.5px solid #111;border-radius:6px;box-shadow:none}
-body[data-theme=minimal] .remote .brand{color:#111}body[data-theme=minimal] .remote .brand i{background:#111;box-shadow:none}
-body[data-theme=minimal] .remote .sub,body[data-theme=minimal] .remote .cap,body[data-theme=minimal] #jccBar .lbl,body[data-theme=minimal] #jccInfo{color:#555}
-body[data-theme=minimal] .remote button{color:#111;background:#fff;border:1.5px solid #111;border-radius:4px;box-shadow:none}
-body[data-theme=minimal] .remote button.on{background:#111;color:#fff}
-body[data-theme=minimal] .remote button.on::after{display:none}
-body[data-theme=minimal] .screen{box-shadow:0 0 0 2px #111;border-radius:2px}
-body[data-theme=minimal] .speech{border:1.5px solid #111;box-shadow:none;border-radius:6px}
-body[data-theme=minimal] .speech::before{filter:grayscale(1)}
-body[data-theme=minimal] .speech .react{color:#555}
-body[data-theme=minimal] .fiche{background:#fff;border:1.5px solid #111;border-radius:6px;box-shadow:none;padding:14px}
-body[data-theme=minimal] .fiche .clip{display:none}
-body[data-theme=minimal] .paper{box-shadow:none;padding:4px}
-body[data-theme=minimal] .paper button.primary{background:#111;border-color:#111}
-body[data-theme=minimal] .edge{color:#111;background:#fff;border:1.5px solid #111}
-body[data-theme=minimal] .phoro svg{filter:none}
-body[data-theme=minimal] .mes td.od,body[data-theme=minimal] .mes td.og{color:#111}
-/* Bleu nuit médical */
-body[data-theme=nuit]{--od:#ff8a65;--og:#22d3ee;--b1:#eef3f9;--b2:#cfdbe8;--b3:#9fb3ca;--br1:#e2e9f2;--br2:#a9bad0;--w1:#c3d0de;--w2:#7d91a8;--bstroke:#3b5476;--lab:#2c4363;--lab2:#9fc2e6;--bar:#c6d3e2;
-  color:#e6f1fb;background:radial-gradient(ellipse at 50% 0%,#14305e,#0a1834 60%,#060f22) fixed}
-body[data-theme=nuit] .remote{background:linear-gradient(170deg,#11294f,#0a1a36);border:1px solid #1f3d6b;box-shadow:0 10px 30px #0008}
-body[data-theme=nuit] .remote .brand i{background:#22d3ee;box-shadow:0 0 8px #22d3ee}
-body[data-theme=nuit] .remote .cap,body[data-theme=nuit] .remote .sub{color:#7f9cc0}
-body[data-theme=nuit] .remote button{color:#dbe9f7;background:#16305e;border:1px solid #23477f;box-shadow:none}
-body[data-theme=nuit] .remote button.on{background:#22d3ee;border-color:#22d3ee;color:#04202a}
-body[data-theme=nuit] .remote button.on::after{display:none}
-body[data-theme=nuit] .screen{box-shadow:0 0 0 8px #0b1b38,0 0 60px #22d3ee22}
-body[data-theme=nuit] .speech .react{color:#0e7490}
-body[data-theme=nuit] .fiche{background:#0f2246;border:1px solid #1f3d6b;padding:14px}
-body[data-theme=nuit] .fiche .clip{display:none}
-body[data-theme=nuit] .paper button.primary{background:#0e7490;border-color:#0e7490}
-body[data-theme=nuit] .edge{background:#11294f;border-color:#1f3d6b}
 </style>
 </head>
 <body>
-<button class="edge l" data-panel="remote" aria-label="Afficher la télécommande">Télécommande ›</button>
 <button class="edge r" data-panel="fiche" aria-label="Afficher la fiche patient">‹ Fiche patient</button>
 <div class="app">
-  <aside class="remote" aria-label="Télécommande du projecteur">
-    <div class="brand"><span><i></i>Réfracto</span><span class="sub">télécommande</span></div>
-    <div class="grp"><div class="cap">TEST</div><div class="keys" id="testBar">
-      <button data-test="acuity">Acuité</button><button data-test="duo">Rouge / Vert</button><button data-test="fan">Cadran</button><button data-test="jcc">Croisé</button></div></div>
-    <div class="grp"><div class="cap">DISTANCE</div><div class="keys">
-      <button data-dist="far">Loin</button><button data-dist="near">Près 40 cm</button></div></div>
-    <div class="grp"><div class="cap">ŒIL</div><div class="keys">
-      <button data-occl="OD">OD</button><button data-occl="OG">OG</button><button data-occl="OU">ODG</button></div></div>
-    <div class="grp"><div class="cap">APPAREIL</div><div class="keys">
-      <button data-zoom="both">2 yeux</button><button data-zoom="OD">Zoom OD</button><button data-zoom="OG">Zoom OG</button></div></div>
-    <div class="grp"><div class="cap">LETTRES</div><div class="keys"><button id="newLetters">Nouvelles</button></div></div>
-    <div class="grp"><div class="cap">PATIENT</div><div class="keys"><button data-panel="fiche">Fiche</button></div></div>
-    <button class="hidebtn" data-panel="remote" title="Masquer la télécommande" aria-label="Masquer la télécommande">×</button>
+  <nav class="remote" aria-label="Commandes du projecteur">
+    <div class="brand"><i></i>Réfracto</div>
+    <div class="grp"><span class="cap">Test</span><span class="seg" id="testBar"><button data-test="acuity">Acuité</button><button data-test="duo">Rouge / Vert</button><button data-test="fan">Cadran</button><button data-test="jcc">Croisé</button></span></div>
+    <div class="grp"><span class="cap">Distance</span><span class="seg"><button data-dist="far">Loin</button><button data-dist="near">Près</button></span></div>
+    <div class="grp"><span class="cap">Œil</span><span class="seg"><button data-occl="OD">OD</button><button data-occl="OG">OG</button><button data-occl="OU">ODG</button></span></div>
+    <div class="grp"><span class="cap">Vue</span><span class="seg"><button data-zoom="both">2 yeux</button><button data-zoom="OD">OD</button><button data-zoom="OG">OG</button></span></div>
+    <div class="grp end"><button class="plain" id="newLetters">Nouvelles lettres</button><button class="plain strong" data-panel="fiche">Fiche patient</button></div>
     <div class="hide" id="jccBar">
-      <span class="lbl">Croisé</span>
-      <button data-jm="axe">Axe</button>
-      <button data-jm="puis">Puissance</button>
-      <button data-jm="rech">Recherche</button>
+      <span class="lbl">Cylindre croisé</span>
+      <span class="seg"><button data-jm="axe">Axe</button><button data-jm="puis">Puissance</button><button data-jm="rech">Recherche</button></span>
       <button id="jOri" class="hide">Orientation 90/180</button>
-      <button data-jp="0.25">±0.25</button>
-      <button data-jp="0.5">±0.50</button>
+      <span class="seg"><button data-jp="0.25">±0.25</button><button data-jp="0.5">±0.50</button></span>
       <span class="muted" id="jccInfo"></span>
     </div>
-  </aside>
+  </nav>
 
   <div class="phoro"><svg id="ph" viewBox="40 0 1120 480" preserveAspectRatio="xMidYMid meet"></svg></div>
   <div class="side">
@@ -800,7 +733,7 @@ window.addEventListener("resize",()=>drawPhoropter());
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){document.body.classList.remove("bigscreen");if(window.innerWidth>760)document.body.classList.add("no-fiche");}});
 
 {let v=null;try{v=localStorage.getItem("refracto-panels");}catch(_){}
- (v===null?"no-fiche":v).split(" ").filter(Boolean).forEach(c=>document.body.classList.add(c));}
+ (v===null?"no-fiche":v).split(" ").filter(c=>c&&c!=="no-remote").forEach(c=>document.body.classList.add(c));}
 document.body.dataset.theme="cabinet";
 buildEyes();newPatient();render();
 </script>
