@@ -49,7 +49,7 @@ button{font:inherit;cursor:pointer;user-select:none}
 .speech::before{content:"";position:absolute;left:16px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#f1c7a8 0 30%,transparent 31%),radial-gradient(circle at 50% 110%,#5d7a96 0 45%,transparent 46%),#dfe7ee}
 .speech::after{content:"";position:absolute;left:-10px;top:50%;margin-top:-10px;border:10px solid transparent;border-right-color:#fff;border-left:0}
 .speech .who{font-size:11px;color:#6a7784;letter-spacing:.6px}
-.speech .say{font-size:15.5px;font-weight:600;line-height:1.35}
+.speech .say{font-size:17px;font-weight:600;line-height:1.35}
 .speech .react{color:#a35a1c;font-size:13.5px;min-height:18px}
 .phoro{grid-area:phoro;justify-self:center;width:100%;max-width:1500px;aspect-ratio:1120/480}
 .phoro.single{width:auto;height:min(80vh,760px);aspect-ratio:478/450}
@@ -99,14 +99,24 @@ td,th{padding:4px 3px;border-bottom:1px solid #e1e7ed;text-align:left}
 th{color:#5c6875;font-weight:500}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 @media(min-width:761px){
-  .app{height:100vh;min-height:0;grid-template-columns:minmax(0,1fr) var(--sw,380px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"remote side" "phoro side";padding:14px;gap:14px}
-  .side{overflow:auto;padding-right:2px}
-  .fiche{display:flex;flex-direction:column;flex:1 0 auto}.fiche .paper{flex:1}
+  .app{height:100vh;min-height:0;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:var(--top,clamp(170px,26vh,250px)) minmax(0,1fr);grid-template-areas:"screen speech remote" "phoro phoro phoro";padding:12px 14px;gap:12px 14px}
+  .side,.stage{display:contents}
+  .wall{grid-area:screen;height:100%;padding:0;display:block;perspective:none}
+  .screen{height:100%;width:auto;aspect-ratio:4/3;transform:none;cursor:zoom-in}
+  .screen::before{display:none}
+  .speech{grid-area:speech;align-self:center;max-width:560px;justify-self:start}
+  .remote{grid-area:remote;align-self:stretch;overflow:auto;width:min(560px,42vw);align-content:center}
   .phoro{width:100%;height:100%;aspect-ratio:auto;max-width:none;min-height:0}
   .phoro.single{width:auto;height:100%;aspect-ratio:478/450}
   body.no-remote .remote{display:none}
-  body.no-fiche .fiche{display:none}
+  body.no-remote .app{grid-template-areas:"screen speech speech" "phoro phoro phoro"}
+  /* fiche patient : tiroir à droite */
+  .fiche{position:fixed;top:12px;right:12px;bottom:12px;width:min(380px,92vw);z-index:20;overflow:auto;display:flex;flex-direction:column;transition:transform .25s ease,visibility .25s}
+  .fiche .paper{flex:1}
+  body.no-fiche .fiche{transform:translateX(calc(100% + 24px));visibility:hidden}
   body.no-remote .edge.l,body.no-fiche .edge.r{display:flex}
+  /* écran agrandi */
+  body.bigscreen .screen{position:fixed;z-index:40;left:50%;top:50%;height:min(84vh,70vw);transform:translate(-50%,-50%);cursor:zoom-out;box-shadow:0 0 0 12px #22272e,0 0 0 100vmax #000b}
 }
 @media(min-width:761px) and (max-width:1200px){.app{--sw:320px}}
 .hidebtn{margin-left:auto;width:32px;height:32px;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:16px!important;line-height:1}
@@ -139,6 +149,7 @@ th{color:#5c6875;font-weight:500}
     <div class="grp"><div class="cap">APPAREIL</div><div class="keys">
       <button data-zoom="both">2 yeux</button><button data-zoom="OD">Zoom OD</button><button data-zoom="OG">Zoom OG</button></div></div>
     <div class="grp"><div class="cap">LETTRES</div><div class="keys"><button id="newLetters">Nouvelles</button></div></div>
+    <div class="grp"><div class="cap">PATIENT</div><div class="keys"><button data-panel="fiche">Fiche</button></div></div>
     <button class="hidebtn" data-panel="remote" title="Masquer la télécommande" aria-label="Masquer la télécommande">×</button>
     <div class="hide" id="jccBar">
       <span class="lbl">Croisé</span>
@@ -155,7 +166,7 @@ th{color:#5c6875;font-weight:500}
   <div class="phoro"><svg id="ph" viewBox="40 0 1120 480" preserveAspectRatio="xMidYMid meet"></svg></div>
   <div class="side">
   <main class="stage">
-    <div class="wall"><div class="screen"><svg id="svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet"></svg></div></div>
+    <div class="wall"><div class="screen" id="screen" title="Cliquer pour agrandir"><svg id="svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet"></svg></div></div>
     <div class="speech">
       <div class="who">LE PATIENT</div>
       <div class="say" id="say">—</div>
@@ -488,6 +499,7 @@ function change(fn){
 }
 document.addEventListener("click",ev=>{
   if(suppress){suppress=false;return;}
+  if(ev.target.closest("#screen")&&window.innerWidth>760){document.body.classList.toggle("bigscreen");return;}
   const t=ev.target.closest("button,[data-act],[data-aux],[data-flip],[data-auxset]");if(!t)return;const d=t.dataset;
   if(d.auxset){const [e,v]=d.auxset.split("|");change(()=>setAux(e,v));return;}
   if(d.aux){change(()=>cycleAux(d.aux));return;}
@@ -709,8 +721,10 @@ const endDrag=()=>{
   drag=null;};
 window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",endDrag);
 window.addEventListener("resize",()=>drawPhoropter());
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){document.body.classList.remove("bigscreen");if(window.innerWidth>760)document.body.classList.add("no-fiche");}});
 
-try{const v=localStorage.getItem("refracto-panels");if(v)v.split(" ").filter(Boolean).forEach(c=>document.body.classList.add(c));}catch(_){}
+{let v=null;try{v=localStorage.getItem("refracto-panels");}catch(_){}
+ (v===null?"no-fiche":v).split(" ").filter(Boolean).forEach(c=>document.body.classList.add(c));}
 buildEyes();newPatient();render();
 </script>
 </body>
